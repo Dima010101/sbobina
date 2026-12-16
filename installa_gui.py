@@ -306,10 +306,16 @@ class Procedura:
         """Sotto un modello: in verde dove rende bene, in arancione i punti deboli."""
         if not info:
             return
-        ttk.Label(self.corpo, text="✔ Adatto a: " + info["adatto"], foreground=VERDE, wraplength=600,
-                  justify="left").pack(anchor="w", padx=24)
-        ttk.Label(self.corpo, text="⚠ Limiti: " + info["limiti"], foreground="#b35c00", wraplength=600,
-                  justify="left").pack(anchor="w", padx=24)
+        g = ttk.Frame(self.corpo)
+        g.pack(anchor="w", fill="x", padx=(26, 0), pady=(2, 8))
+        noto = info.get("noto", True)
+        for n, (etichetta, colore, testo) in enumerate((
+                ("✔  Punti forti", VERDE if noto else "#777", info["adatto"]),
+                ("⚠  Limiti", "#b35c00", info["limiti"]))):
+            ttk.Label(g, text=etichetta, foreground=colore, font=("Segoe UI", 9, "bold"), width=13
+                      ).grid(row=n, column=0, sticky="nw", pady=1)
+            ttk.Label(g, text=testo, foreground="#333" if noto or n else "#777", wraplength=520,
+                      justify="left").grid(row=n, column=1, sticky="w", pady=1)
 
     # ------------------------------------------------------------------ 2. trascrizione
     def pagina_trascrizione(self):
@@ -339,7 +345,7 @@ class Procedura:
                            f"1 ora di audio in circa {minuti:.0f} min {dove}").pack(anchor="w", padx=24)
             self._adatto_limiti(motore.INFO_WHISPER.get(w["nome"]))
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=640, justify="left",
-                  text=f"\nLimiti di tutti i modelli: {motore.LIMITI_TRASCRIZIONE}\n"
+                  text=f"\nℹ Vale per tutti i modelli: {motore.LIMITI_TRASCRIZIONE}\n"
                        "I tempi sono indicativi. La qualità si può cambiare quando vuoi dall'app.").pack(anchor="w")
         self.azione_avanti = self.pagina_appunti
 
@@ -400,7 +406,7 @@ class Procedura:
                 ttk.Label(self.corpo, text=nota, foreground=GRIGIO).pack(anchor="w", padx=24)
                 self._adatto_limiti(motore.INFO_SCONOSCIUTO)
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=640, justify="left",
-                  text=f"\nLimiti di tutti i modelli: {motore.LIMITI_APPUNTI}").pack(anchor="w")
+                  text=f"\nℹ Vale per tutti i modelli: {motore.LIMITI_APPUNTI}").pack(anchor="w")
         ttk.Radiobutton(self.corpo, text="No, solo la trascrizione", value=NESSUNO, variable=self.v_modello,
                         style="Voce.TRadiobutton").pack(anchor="w", pady=(12, 0))
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=620,

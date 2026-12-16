@@ -172,13 +172,19 @@ class App:
         self.v_formato = tk.StringVar(value=self._etichetta(FORMATI, self.cfg.get("formato", "pdf")))
         ttk.Combobox(r, textvariable=self.v_formato, values=list(FORMATI), state="readonly",
                      width=30).grid(row=1, column=3, sticky="w", padx=(18, 0), pady=(3, 0))
-        self.l_revisione = tk.Label(c, text="", justify="left", anchor="w", wraplength=740, bg=ui.CARD,
-                                    fg="#3b4252", font=("Segoe UI", 9))
-        self.l_revisione.pack(fill="x", pady=(10, 0))
-        tk.Label(c, text="Revisione = il modello rilegge trascrizione e appunti e li corregge (0 = nessuna).  "
-                         "PDF: comodo da leggere e stampare; .md: testo modificabile.",
-                 bg=ui.CARD, fg=ui.GRIGIO, font=("Segoe UI", 9), wraplength=740, justify="left"
-                 ).pack(anchor="w", pady=(4, 0))
+        # vantaggi e svantaggi della revisione, in un riquadro a righe separate
+        self.box_rev = tk.Frame(c, bg="#f7f8fc", highlightbackground=ui.BORDO, highlightthickness=1)
+        self.box_rev.pack(fill="x", pady=(12, 0))
+        spiega = tk.Frame(c, bg=ui.CARD)
+        spiega.pack(fill="x", pady=(8, 0))
+        for n, (nome, testo) in enumerate((
+                ("Cicli di revisione", "il modello rilegge la trascrizione e gli appunti e li corregge "
+                                       "(0 = nessuna revisione)."),
+                ("Formato", "PDF è comodo da leggere e stampare; .md è un testo che puoi modificare."))):
+            tk.Label(spiega, text=nome, bg=ui.CARD, fg=ui.GRIGIO, font=("Segoe UI Semibold", 9), anchor="w"
+                     ).grid(row=n, column=0, sticky="nw", padx=(0, 10), pady=1)
+            tk.Label(spiega, text=testo, bg=ui.CARD, fg=ui.GRIGIO, font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=600).grid(row=n, column=1, sticky="w", pady=1)
         self.pagine[0].place(x=0, y=0, relwidth=1, relheight=1)
 
         # --- avanzamento (comune alle due schede) ---------------------------------------
@@ -315,61 +321,89 @@ class App:
         if getattr(self, "w_limiti", None) and self.w_limiti.winfo_exists():
             self.w_limiti.lift()
             return
-        w = self.w_limiti = tk.Toplevel(self.root)
+        w = self.w_limiti = tk.Toplevel(self.root, bg=ui.BG)
         w.title("Modelli: punti forti e limiti")
         w.transient(self.root)
-        w.geometry("640x560")
-        tela = tk.Canvas(w, highlightthickness=0)
+        w.geometry(f"680x{min(700, self.root.winfo_screenheight() - 120)}")
+        fondo = tk.Frame(w, bg=ui.BG)
+        fondo.pack(side="bottom", fill="x")
+        ui.Pulsante(fondo, "Chiudi", w.destroy, stile="primario").pack(side="right", padx=16, pady=12)
+        tela = tk.Canvas(w, highlightthickness=0, bg=ui.BG)
         sb = ttk.Scrollbar(w, command=tela.yview)
         tela.configure(yscrollcommand=sb.set)
-        ttk.Button(w, text="Chiudi", command=w.destroy).pack(side="bottom", anchor="e", padx=14, pady=10)
         sb.pack(side="right", fill="y")
         tela.pack(side="left", fill="both", expand=True)
-        c = ttk.Frame(tela)
-        tela.create_window((0, 0), window=c, anchor="nw")
+        c = tk.Frame(tela, bg=ui.BG)
+        finestra = tela.create_window((0, 0), window=c, anchor="nw")
         c.bind("<Configure>", lambda e: tela.configure(scrollregion=tela.bbox("all")))
+        tela.bind("<Configure>", lambda e: tela.itemconfigure(finestra, width=e.width))
         tela.bind_all("<MouseWheel>", lambda e: tela.yview_scroll(-e.delta // 120, "units")
                       if str(e.widget).startswith(str(w)) else None)
+        largo = 470  # larghezza del testo dentro le schede
 
-        def titolo(t):
-            ttk.Label(c, text=t, font=("Segoe UI", 12, "bold"), foreground="#1a4f8b").pack(
-                anchor="w", padx=16, pady=(14, 2))
+        def titolo(t, sotto):
+            r = tk.Frame(c, bg=ui.BG)
+            r.pack(fill="x", padx=18, pady=(18, 6))
+            tk.Label(r, text=t, bg=ui.BG, fg=ui.TESTO, font=("Segoe UI Semibold", 14)).pack(side="left")
+            tk.Label(r, text=sotto, bg=ui.BG, fg=ui.GRIGIO, font=("Segoe UI", 10)).pack(side="left", padx=10, pady=(4, 0))
 
-        def modello(nome, info, etichetta=""):
-            ttk.Label(c, text=nome + etichetta, font=("Segoe UI", 10, "bold")).pack(anchor="w", padx=16, pady=(8, 0))
-            ttk.Label(c, text="✔ Adatto a: " + info["adatto"], wraplength=560,
-                      foreground="#1f8a4c" if info.get("noto", True) else "#666",
-                      justify="left").pack(anchor="w", padx=30)
-            ttk.Label(c, text="⚠ Limiti: " + info["limiti"], foreground="#b35c00", wraplength=560,
-                      justify="left").pack(anchor="w", padx=30)
+        def modello(nome, dettaglio, info, stato):
+            s = tk.Frame(c, bg=ui.CARD, highlightbackground=ui.BORDO, highlightthickness=1)
+            s.pack(fill="x", padx=18, pady=5)
+            testa = tk.Frame(s, bg=ui.CARD)
+            testa.pack(fill="x", padx=14, pady=(10, 6))
+            tk.Label(testa, text=nome, bg=ui.CARD, fg=ui.TESTO, font=("Segoe UI Semibold", 11)).pack(side="left")
+            if dettaglio:
+                tk.Label(testa, text=dettaglio, bg=ui.CARD, fg=ui.GRIGIO, font=("Segoe UI", 9)).pack(
+                    side="left", padx=(8, 0), pady=(2, 0))
+            in_uso = stato == "in uso"
+            tk.Label(testa, text=stato.upper(), bg=ui.ACCENTO if in_uso else "#eef0f5",
+                     fg="white" if in_uso else ui.GRIGIO, font=("Segoe UI Semibold", 8),
+                     padx=8, pady=2).pack(side="right")
+            g = tk.Frame(s, bg=ui.CARD)
+            g.pack(fill="x", padx=14, pady=(0, 12))
+            noto = info.get("noto", True)
+            righe = (("✔  Punti forti", ui.VERDE if noto else ui.GRIGIO, info["adatto"]),
+                     ("⚠  Limiti", ui.ARANCIO, info["limiti"]))
+            for n, (etichetta, colore, testo) in enumerate(righe):
+                tk.Label(g, text=etichetta, bg=ui.CARD, fg=colore, font=("Segoe UI Semibold", 9),
+                         width=13, anchor="w").grid(row=n, column=0, sticky="nw", pady=3)
+                tk.Label(g, text=testo, bg=ui.CARD, fg=ui.TESTO if noto or n else ui.GRIGIO,
+                         font=("Segoe UI", 10), wraplength=largo, justify="left", anchor="w"
+                         ).grid(row=n, column=1, sticky="w", pady=3)
 
         def comune(testo):
-            ttk.Label(c, text="Per tutti i modelli: " + testo, foreground="#555", wraplength=590,
-                      justify="left").pack(anchor="w", padx=16, pady=(8, 0))
+            s = tk.Frame(c, bg="#eef0fe", highlightbackground="#c7cbf7", highlightthickness=1)
+            s.pack(fill="x", padx=18, pady=(5, 0))
+            tk.Label(s, text="ℹ  Vale per tutti i modelli", bg="#eef0fe", fg=ui.ACCENTO,
+                     font=("Segoe UI Semibold", 9)).pack(anchor="w", padx=14, pady=(10, 2))
+            tk.Label(s, text=testo, bg="#eef0fe", fg=ui.TESTO, font=("Segoe UI", 10), wraplength=largo + 110,
+                     justify="left").pack(anchor="w", padx=14, pady=(0, 10))
 
-        titolo("Trascrizione (audio → testo)")
+        titolo("Trascrizione", "dall'audio al testo")
         in_uso = motore.MODELLI_WHISPER.get(QUALITA.get(self.v_qualita.get(), "precisa"))
-        nomi_q = {v: k.split(" (")[0] for k, v in QUALITA.items()}
-        mostrati = 0
         for q, nome in motore.MODELLI_WHISPER.items():
             if nome == in_uso or motore.whisper_presente(nome):
-                modello(f"{nomi_q.get(q, q)} ({nome})", motore.INFO_WHISPER[nome],
-                        "   ← in uso" if nome == in_uso else "   (scaricato)")
-                mostrati += 1
+                modello("Qualità " + motore.NOMI_QUALITA.get(q, q).lower(), nome, motore.INFO_WHISPER[nome],
+                        "in uso" if nome == in_uso else "scaricato")
         comune(motore.LIMITI_TRASCRIZIONE)
 
-        titolo("Appunti (.pdf / .md)")
+        titolo("Appunti", "dalla trascrizione al PDF o .md")
         attuale = self.v_ollama.get().strip()
         catalogo = motore.catalogo_locale()
         installati = [m for m in self.cb_ollama["values"] if m and m != attuale]
-        if attuale:
-            modello(attuale, motore.info_appunti(attuale, catalogo), "   ← in uso")
+        if attuale and self.offline_ok:
+            modello(attuale.removesuffix(":latest"), "", motore.info_appunti(attuale, catalogo), "in uso")
         for m in installati:
-            modello(m, motore.info_appunti(m, catalogo), "   (installato)")
+            modello(m.removesuffix(":latest"), "", motore.info_appunti(m, catalogo), "installato")
+        if not self.offline_ok:
+            tk.Label(c, text="Nessun modello per gli appunti installato.", bg=ui.BG, fg=ui.GRIGIO,
+                     font=("Segoe UI", 10)).pack(anchor="w", padx=18, pady=4)
         comune(motore.LIMITI_APPUNTI)
-        ttk.Label(c, text="Per cambiare modello usa «Scegli / installa modello»: lì trovi anche quelli "
-                          "non ancora scaricati, con gli stessi punti forti e limiti.",
-                  foreground="#555", wraplength=590, justify="left").pack(anchor="w", padx=16, pady=(10, 14))
+        tk.Label(c, text="Per cambiare modello usa «Scegli / installa…» nella scheda Appunti: lì trovi anche "
+                         "i modelli non ancora scaricati, con i loro punti forti e limiti.",
+                 bg=ui.BG, fg=ui.GRIGIO, font=("Segoe UI", 9), wraplength=600, justify="left"
+                 ).pack(anchor="w", padx=18, pady=(12, 16))
         w.update_idletasks()
         x = self.root.winfo_rootx() + (self.root.winfo_width() - w.winfo_width()) // 2
         w.geometry(f"+{max(x, 0)}+{max(self.root.winfo_rooty() + 40, 0)}")
@@ -491,22 +525,37 @@ class App:
         if misurata:
             base = motore.stima_minuti(vel["scrittura"], vel["lettura"], 0)
             tot = motore.stima_minuti(vel["scrittura"], vel["lettura"], c)
-            tempo = f"circa {tot:.0f} min per ora di lezione invece di {base:.0f} (misurato su questo PC)"
+            tempo = (f"circa {tot:.0f} minuti per ogni ora di lezione invece di {base:.0f} "
+                     "(misurato su questo PC)")
         else:
             fattore = motore.stima_minuti(5, 50, c) / motore.stima_minuti(5, 50, 0)
-            tempo = f"circa {fattore:.1f} volte il tempo degli appunti senza revisione"
+            tempo = f"circa {fattore:.1f} volte il tempo senza revisione".replace(".", ",")
         if c == 0:
-            testo = ("Nessuna revisione: è il modo più veloce"
-                     + (f" ({base:.0f} min per ora di lezione)" if misurata else "")
-                     + ".\nSvantaggio: possono restare omissioni, imprecisioni o ripetizioni.")
+            titolo = "Nessuna revisione"
+            righe = [("✔  Vantaggi", ui.VERDE, "È il modo più veloce"
+                      + (f": circa {base:.0f} minuti per ogni ora di lezione." if misurata else ".")),
+                     ("⚠  Svantaggi", ui.ARANCIO, "Possono restare omissioni, imprecisioni o ripetizioni.")]
         else:
-            testo = ("Vantaggi: il modello confronta gli appunti con la trascrizione, aggiunge ciò che manca, "
-                     "corregge gli errori e toglie le ripetizioni: appunti più completi e affidabili.\n"
-                     f"Svantaggi: più tempo, {tempo}.")
+            titolo = f"{c} {'ciclo' if c == 1 else 'cicli'} di revisione"
+            righe = [("✔  Vantaggi", ui.VERDE, "Il modello confronta gli appunti con la trascrizione, aggiunge "
+                      "ciò che manca, corregge gli errori e toglie le ripetizioni."),
+                     ("⚠  Svantaggi", ui.ARANCIO, f"Ci vuole più tempo: {tempo}.")]
+            nota = ("Con i modelli piccoli la revisione spesso cambia poco: in quel caso Sbobina se ne accorge "
+                    "e salta i cicli inutili.")
             if c >= 2:
-                testo += ("\nOltre 1-2 cicli i miglioramenti diventano piccoli, e i modelli più leggeri "
-                          "possono riformulare senza migliorare davvero.")
-        self.l_revisione.configure(text=testo)
+                nota = "Oltre 1-2 cicli i miglioramenti diventano piccoli. " + nota
+            righe.append(("ℹ  Nota", ui.GRIGIO, nota))
+        for x in self.box_rev.winfo_children():
+            x.destroy()
+        bg = self.box_rev.cget("bg")
+        tk.Label(self.box_rev, text=titolo, bg=bg, fg=ui.TESTO, font=("Segoe UI Semibold", 10)).grid(
+            row=0, column=0, columnspan=2, sticky="w", padx=12, pady=(8, 4))
+        for n, (etichetta, colore, testo) in enumerate(righe, 1):
+            tk.Label(self.box_rev, text=etichetta, bg=bg, fg=colore, font=("Segoe UI Semibold", 9),
+                     width=12, anchor="w").grid(row=n, column=0, sticky="nw", padx=(12, 4), pady=2)
+            tk.Label(self.box_rev, text=testo, bg=bg, fg=ui.TESTO, font=("Segoe UI", 9), anchor="w",
+                     justify="left", wraplength=600).grid(row=n, column=1, sticky="w", padx=(0, 12), pady=2)
+        tk.Frame(self.box_rev, bg=bg, height=6).grid(row=len(righe) + 1, column=0)
 
     # --- rilevamento in background ---------------------------------------------------
     def _rileva_gpu(self):
