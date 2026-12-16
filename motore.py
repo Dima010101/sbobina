@@ -51,30 +51,32 @@ OLLAMA_DEFAULT = "gemma4:e4b"
 # Punti forti e limiti dei modelli, mostrati nell'installer e nel pulsante "Modelli" dell'app
 INFO_WHISPER = {
     "large-v3": {
-        "adatto": "Tutte le materie. È il più preciso sui termini rari: medicina, biologia, chimica, "
-                  "farmacologia, nomi latini, parole straniere.",
-        "limiti": "Molto lento senza una scheda video NVIDIA (circa 1 ora e 40 per 1 ora di lezione)."},
+        "adatto": "È il più preciso in tutte le materie, soprattutto con i termini rari: nomi di farmaci, "
+                  "termini latini, parole straniere.",
+        "limiti": "Senza una scheda video NVIDIA è molto lento: circa 1 ora e 40 minuti per ogni ora di lezione."},
     "large-v3-turbo": {
-        "adatto": "Ottimo per lettere, storia, filosofia, diritto, economia e psicologia; molto buono per "
-                  "medicina, biologia, fisica e ingegneria.",
-        "limiti": "Qualche errore in più sui termini rari (farmaci, nomi latini, sigle come p53) e sulle "
-                  "formule dette a voce in matematica e chimica."},
+        "adatto": "Funziona molto bene con lettere, storia, filosofia, diritto, economia e psicologia, e bene "
+                  "anche con medicina, biologia, fisica e ingegneria.",
+        "limiti": "Sbaglia un po' più spesso i termini rari (nomi di farmaci, termini latini, sigle come p53) "
+                  "e le formule lette a voce in matematica e chimica."},
     "small": {
-        "adatto": "Materie discorsive (lettere, storia, diritto) registrate bene e da vicino.",
-        "limiti": "Sbaglia spesso i termini tecnici: sconsigliato per medicina, chimica, matematica "
-                  "e per le aule rumorose."},
+        "adatto": "Va bene per le materie discorsive (lettere, storia, diritto), se la registrazione è chiara "
+                  "e fatta da vicino.",
+        "limiti": "Sbaglia spesso i termini tecnici: è sconsigliato per medicina, chimica e matematica, "
+                  "e nelle aule rumorose."},
 }
 LIMITI_TRASCRIZIONE = (
-    "Non vede la lavagna né le slide; le formule dette a voce diventano parole (\"x al quadrato\"); "
-    "le voci lontane dal telefono (domande degli studenti) o due persone che parlano insieme "
-    "possono perdersi.")
+    "Nessun modello vede la lavagna o le slide. Le formule dette a voce vengono scritte a parole "
+    "(per esempio «x al quadrato»). Le voci lontane dal telefono, come le domande degli studenti, "
+    "e due persone che parlano insieme possono andare perse.")
 LIMITI_APPUNTI = (
-    "Riassume: qualche dettaglio può mancare. Le formule e i passaggi di calcolo vanno sempre "
-    "controllati, così come dosi, valori e nomi propri. Se la trascrizione ha sbagliato una parola, "
-    "il modello di solito la corregge, ma non sempre.")
+    "Gli appunti sono un riassunto: qualche dettaglio può mancare. Controlla sempre formule, passaggi "
+    "di calcolo, dosi, valori e nomi propri. Se la trascrizione ha sbagliato una parola, il modello di "
+    "solito la corregge, ma non sempre.")
 INFO_SCONOSCIUTO = {
-    "adatto": "Non è nell'elenco di Sbobina, quindi non è stato valutato: dipende dal modello.",
-    "limiti": "Dopo la prima lezione controlla soprattutto formule e termini tecnici.", "noto": False}
+    "adatto": "Questo modello non è nell'elenco di Sbobina, quindi non è stato valutato: il risultato "
+              "dipende dal modello.",
+    "limiti": "Dopo la prima lezione controlla bene soprattutto le formule e i termini tecnici.", "noto": False}
 
 
 def catalogo_locale() -> list:
@@ -95,12 +97,13 @@ def info_appunti(tag: str, catalogo=None) -> dict:
     n = base.lower()
     if "coder" in n or "code" in n.split(":")[0].split("-"):
         return {"adatto": "Scrivere e spiegare codice di programmazione.", "noto": False,
-                "limiti": "È specializzato nel codice: negli appunti in italiano rende meno di un modello generale."}
+                "limiti": "È specializzato nella programmazione: per gli appunti in italiano funziona peggio "
+                          "di un modello generico."}
     if any(k in n for k in ("moondream", "llava", "vision", "-vl")):
-        return {"adatto": "Descrivere immagini.", "noto": False,
-                "limiti": "È pensato per le immagini: per gli appunti di una lezione è poco adatto."}
+        return {"adatto": "Descrivere il contenuto delle immagini.", "noto": False,
+                "limiti": "È fatto per le immagini: per gli appunti di una lezione è poco adatto."}
     if "embed" in n:
-        return {"adatto": "Ricerche nei testi (non scrive testo).", "noto": False,
+        return {"adatto": "Cercare informazioni nei testi (non scrive testo).", "noto": False,
                 "limiti": "Non può creare appunti."}
     return INFO_SCONOSCIUTO
 
