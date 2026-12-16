@@ -1,7 +1,8 @@
 {
-  "versione": "1.0.1",
+  "versione": "1.0.2",
   "data": "2026-12-16",
   "novita": [
+    "Nuovo pulsante «Apri cartella trascrizioni» nella scheda Trascrizione.",
     "Finestra «Modelli: punti forti e limiti» più chiara, con testi riscritti.",
     "Riquadro dei cicli di revisione più leggibile."
   ]

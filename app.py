@@ -124,9 +124,15 @@ class App:
         r.columnconfigure(1, weight=1)
         tk.Label(c, text="es. «Farmacologia: beta-bloccanti, ACE-inibitori, warfarin»: quei termini verranno "
                          "scritti meglio", bg=ui.CARD, fg=ui.GRIGIO, font=("Segoe UI", 9)).pack(anchor="e")
-        tk.Label(c, text="Risultato: <nome>.trascrizione.md accanto all'audio. Alla fine potrai creare gli "
-                         "appunti con un clic, oppure caricarlo nella chat di Gemini.", bg=ui.CARD, fg=ui.GRIGIO,
-                 font=("Segoe UI", 9), wraplength=720, justify="left").pack(anchor="w", pady=(8, 0))
+        r = tk.Frame(c, bg=ui.CARD)
+        r.pack(fill="x", pady=(10, 0))
+        self.b_cartella_tr = ui.Pulsante(r, "\U0001F4C2 Apri cartella trascrizioni", self.apri_cartella_trascrizioni,
+                                         padx=10, pady=4)
+        self.b_cartella_tr.pack(side="right", anchor="n", padx=(12, 0))
+        tk.Label(r, text="Risultato: <nome>.trascrizione.md, nella stessa cartella dell'audio. Alla fine potrai "
+                         "creare gli appunti con un clic, oppure caricarlo nella chat di Gemini.", bg=ui.CARD,
+                 fg=ui.GRIGIO, font=("Segoe UI", 9), wraplength=520, justify="left", anchor="w"
+                 ).pack(side="left", fill="x", expand=True)
 
         c = self._scheda(p, "Scheda video", "vale per trascrizione e appunti", spazio=0)
         r = tk.Frame(c, bg=ui.CARD)
@@ -648,6 +654,9 @@ class App:
                     _, titolo, domanda, evento, risposta = m
                     risposta.append(messagebox.askyesno(titolo, domanda, parent=self.root))
                     evento.set()
+                elif tipo == "trascritta":  # ricorda dove sono le trascrizioni
+                    self.cfg["cartella_trascrizioni"] = str(Path(m[1]).resolve().parent)
+                    self._salva_cfg()
                 elif tipo == "fine":
                     self._fine(*m[1:])
         except queue.Empty:
@@ -790,6 +799,7 @@ class App:
                     if trascrivi:
                         self.q.put(("fase", "trascrizione"))
                         md = motore.trascrivi(file, self.rep, c["qualita"], "it", c["argomento"], c["gpu"])
+                        self.q.put(("trascritta", md))
                         risultato = md
                     if not (offline and (not trascrivi or appunti)):
                         if trascrivi:
@@ -874,6 +884,17 @@ class App:
     def apri_risultato(self):
         if self.ultimo_file and self.ultimo_file.exists():
             os.startfile(self.ultimo_file)
+
+    def apri_cartella_trascrizioni(self):
+        """Apre la cartella dell'ultima trascrizione (ricordata anche dopo la chiusura dell'app)."""
+        cartella = Path(self.cfg.get("cartella_trascrizioni") or ".")
+        if self.cfg.get("cartella_trascrizioni") and cartella.is_dir():
+            os.startfile(cartella)
+        else:
+            messagebox.showinfo("Cartella delle trascrizioni",
+                                "Non c'è ancora nessuna trascrizione.\n\nOgni trascrizione viene salvata nella "
+                                "stessa cartella dell'audio, con il nome <audio>.trascrizione.md: dopo la prima, "
+                                "questo pulsante apre direttamente quella cartella.", parent=self.root)
 
     def apri_cartella(self):
         if self.ultimo_file:
