@@ -1,0 +1,3 @@
+# file di Windows: restano con a-capo CRLF anche nello ZIP di GitHub
+*.bat -text
+*.ps1 -text

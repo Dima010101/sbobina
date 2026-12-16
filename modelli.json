@@ -1,0 +1,31 @@
+{
+  "aggiornato": "2026-12-16",
+  "spiegazione": "Modelli per gli appunti offline, dal migliore al più leggero. gb = download (registro ufficiale di Ollama); totali/attivi = miliardi di parametri in tutto e usati per ogni parola (decide la velocità); adatto/limiti = materie in cui rende bene e punti deboli, mostrati all'utente. Per aggiungere un modello nuovo basta inserirlo qui nella posizione giusta: l'installer lo propone subito, senza aggiornare l'app.",
+  "appunti": [
+    {"tag": "gemma4:31b",  "gb": 20.4, "totali": 31, "attivi": 31, "qualita": "la migliore",
+     "nota": "il più accurato; veloce solo con una scheda video da 24 GB o più",
+     "adatto": "Tutte le materie, anche medicina, chimica, matematica e fisica: segue bene i ragionamenti e i passaggi di calcolo.",
+     "limiti": "Serve un PC molto potente: senza una scheda video grande è lento."},
+    {"tag": "gemma4:26b",  "gb": 18.7, "totali": 25, "attivi": 4,  "qualita": "eccellente",
+     "nota": "quasi come il 31b ma molto più veloce (usa solo una parte di sé per ogni parola)",
+     "adatto": "Tutte le materie: ottimo per medicina, biologia, diritto, economia e materie umanistiche.",
+     "limiti": "Sulle formule lunghe e sulle dimostrazioni è un po' meno preciso del 31b."},
+    {"tag": "qwen3.8:27b", "gb": 17.7, "totali": 27, "attivi": 27, "qualita": "eccellente",
+     "nota": "alternativa a Gemma, uscita a dicembre 2026",
+     "adatto": "Materie con calcoli e formule: matematica, fisica, chimica, ingegneria, statistica.",
+     "limiti": "Nelle materie umanistiche l'italiano è un po' meno scorrevole di Gemma."},
+    {"tag": "gemma4:12b",  "gb": 8.0,  "totali": 12, "attivi": 12, "qualita": "ottima",
+     "adatto": "Medicina, biologia, diritto, economia, psicologia e materie umanistiche; scienze di base.",
+     "limiti": "Le formule lunghe e le derivazioni a volte sono imprecise; i termini molto rari vanno controllati."},
+    {"tag": "gemma4:e4b",  "gb": 6.6,  "totali": 8,  "attivi": 4,  "qualita": "buona",
+     "adatto": "Materie discorsive: lettere, storia, filosofia, diritto, psicologia.",
+     "limiti": "Semplifica molto: perde dettagli; formule e passaggi di calcolo spesso imprecisi (poco adatto a matematica e chimica)."},
+    {"tag": "gemma4:e2b",  "gb": 4.6,  "totali": 5,  "attivi": 2,  "qualita": "discreta",
+     "adatto": "Riassunti di materie discorsive, quando il PC non permette di meglio.",
+     "limiti": "Appunti più poveri, con qualche errore; formule poco affidabili. Da rileggere sempre."},
+    {"tag": "gemma3:4b",   "gb": 3.4,  "totali": 4,  "attivi": 4,  "qualita": "sufficiente",
+     "nota": "per PC con poca memoria",
+     "adatto": "Solo riassunti generali di materie discorsive.",
+     "limiti": "Modello vecchio e piccolo: dimentica dettagli e sbaglia formule e termini tecnici."}
+  ]
+}
