@@ -7,6 +7,7 @@ crea il collegamento sul desktop. Rileva ciò che è già installato e non lo ri
 
   pythonw installa_gui.py            # installazione completa (la avvia Installa.bat)
   pythonw installa_gui.py --appunti  # solo il modello per gli appunti (dal pulsante dell'app)
+  pythonw installa_gui.py --lingua en  # in inglese (la lingua scelta resta salvata in config.json)
 """
 import json
 import os
@@ -49,6 +50,44 @@ import motore
 from motore import stima_minuti, trova_ollama
 
 SOLO_APPUNTI = "--appunti" in sys.argv
+
+
+def _lingua_scelta() -> str:
+    """Lingua dell'installazione: --lingua it|en (da Installa.bat), altrimenti quella salvata."""
+    if "--lingua" in sys.argv:
+        i = sys.argv.index("--lingua")
+        if i + 1 < len(sys.argv) and sys.argv[i + 1] in ("it", "en"):
+            return sys.argv[i + 1]
+    lingua = sm.leggi_cfg().get("lingua")
+    return lingua if lingua in ("it", "en") else "it"
+
+
+LINGUA = _lingua_scelta()
+EN = LINGUA == "en"
+sm.LINGUA = LINGUA
+
+
+def T(it: str, en: str) -> str:
+    """Il testo nella lingua scelta."""
+    return en if EN else it
+
+
+NOMI_QUALITA = motore.NOMI_QUALITA_EN if EN else motore.NOMI_QUALITA
+INFO_WHISPER = motore.INFO_WHISPER_EN if EN else motore.INFO_WHISPER
+LIMITI_TRASCRIZIONE = motore.LIMITI_TRASCRIZIONE_EN if EN else motore.LIMITI_TRASCRIZIONE
+LIMITI_APPUNTI = motore.LIMITI_APPUNTI_EN if EN else motore.LIMITI_APPUNTI
+INFO_SCONOSCIUTO = motore.INFO_SCONOSCIUTO_EN if EN else motore.INFO_SCONOSCIUTO
+
+
+def info_appunti(tag):
+    return motore.info_appunti(tag, sm.MODELLI, LINGUA)
+
+
+def campo(m, chiave):
+    """Un campo del catalogo nella lingua scelta (es. "nota" -> "nota_en"), se tradotto."""
+    return (m.get(chiave + "_en") if EN else None) or m.get(chiave)
+
+
 BLU = "#1a4f8b"
 GRIGIO = "#666"
 VERDE = "#1f8a4c"
@@ -96,7 +135,11 @@ class Procedura:
         self.q = queue.Queue()
         self.hw = None
         self.lavoro = None
-        root.title("Installazione di Sbobina")
+        cfg = sm.leggi_cfg()
+        if cfg.get("lingua") != LINGUA:  # la lingua scelta vale anche per le prossime volte
+            cfg["lingua"] = LINGUA
+            sm.CONFIG.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+        root.title(T("Installazione di Sbobina", "Sbobina setup"))
         root.geometry("740x700")
         root.minsize(640, 520)
         try:
@@ -130,14 +173,14 @@ class Procedura:
         ttk.Separator(root).pack(fill="x")
         piede = ttk.Frame(root)
         piede.pack(fill="x", padx=18, pady=10)
-        self.b_annulla = ttk.Button(piede, text="Annulla", command=self.annulla)
+        self.b_annulla = ttk.Button(piede, text=T("Annulla", "Cancel"), command=self.annulla)
         self.b_annulla.pack(side="left")
         from motore import AUTORE
-        ttk.Label(piede, text=f"Sbobina · creato da {AUTORE}", foreground="#8a8a8a",
-                  font=("Segoe UI", 8)).pack(side="left", padx=14)
-        self.b_avanti = ttk.Button(piede, text="Avanti >", command=lambda: self.azione_avanti())
+        ttk.Label(piede, text=T(f"Sbobina · creato da {AUTORE}", f"Sbobina · made by {AUTORE}"),
+                  foreground="#8a8a8a", font=("Segoe UI", 8)).pack(side="left", padx=14)
+        self.b_avanti = ttk.Button(piede, text=T("Avanti >", "Next >"), command=lambda: self.azione_avanti())
         self.b_avanti.pack(side="right")
-        self.b_indietro = ttk.Button(piede, text="< Indietro", command=lambda: self.azione_indietro())
+        self.b_indietro = ttk.Button(piede, text=T("< Indietro", "< Back"), command=lambda: self.azione_indietro())
         self.b_indietro.pack(side="right", padx=6)
 
         root.protocol("WM_DELETE_WINDOW", self.annulla)
@@ -145,7 +188,8 @@ class Procedura:
         self.pagina_analisi()
 
     # ------------------------------------------------------------------ utilità
-    def nuova_pagina(self, titolo, sotto, avanti="Avanti >", indietro=None, avanti_ok=True):
+    def nuova_pagina(self, titolo, sotto, avanti=None, indietro=None, avanti_ok=True):
+        avanti = avanti or T("Avanti >", "Next >")
         for w in self.esterno.winfo_children():
             w.destroy()
         # area della pagina, scorrevole se il contenuto è più alto della finestra
@@ -237,9 +281,11 @@ class Procedura:
                     self.pagina_fine(m[1])
                 elif tipo == "errore":
                     self.barra.stop()
-                    messagebox.showerror("Installazione non riuscita",
-                                         f"{m[1]}\n\nControlla la connessione a Internet e riprova.\n"
-                                         f"Dettagli in installazione.log.", parent=self.root)
+                    messagebox.showerror(T("Installazione non riuscita", "Setup failed"),
+                                         f"{m[1]}\n\n" + T("Controlla la connessione a Internet e riprova.\n"
+                                                           "Dettagli in installazione.log.",
+                                                           "Check your Internet connection and try again.\n"
+                                                           "Details in installazione.log."), parent=self.root)
                     self.pagina_appunti() if SOLO_APPUNTI else self.pagina_trascrizione()
         except queue.Empty:
             pass
@@ -247,17 +293,23 @@ class Procedura:
 
     def annulla(self):
         if self.lavoro and self.lavoro.is_alive():
-            if not messagebox.askyesno("Annulla", "L'installazione è in corso. Vuoi davvero interromperla?\n"
-                                       "Potrai riprenderla rilanciando l'installazione.", parent=self.root):
+            if not messagebox.askyesno(T("Annulla", "Cancel"),
+                                       T("L'installazione è in corso. Vuoi davvero interromperla?\n"
+                                         "Potrai riprenderla rilanciando l'installazione.",
+                                         "Setup is in progress. Do you really want to stop it?\n"
+                                         "You can resume it by running the setup again."), parent=self.root):
                 return
         self.root.destroy()
 
     # ------------------------------------------------------------------ 1. analisi
     def pagina_analisi(self):
-        self.nuova_pagina("Benvenuto in Sbobina",
-                          "Sbobina trasforma le registrazioni delle lezioni in trascrizioni e appunti, "
-                          "tutto sul tuo PC.", avanti_ok=False)
-        self.testo(self.corpo, "Analizzo il PC per consigliarti i modelli più adatti...")
+        self.nuova_pagina(T("Benvenuto in Sbobina", "Welcome to Sbobina"),
+                          T("Sbobina trasforma le registrazioni delle lezioni in trascrizioni e appunti, "
+                            "tutto sul tuo PC.",
+                            "Sbobina turns lecture recordings into transcriptions and notes, "
+                            "all on your PC."), avanti_ok=False)
+        self.testo(self.corpo, T("Analizzo il PC per consigliarti i modelli più adatti...",
+                                 "Checking your PC to recommend the best models for it..."))
         pb = ttk.Progressbar(self.corpo, mode="indeterminate")
         pb.pack(fill="x", pady=10)
         pb.start(12)
@@ -278,27 +330,33 @@ class Procedura:
 
     def mostra_analisi(self):
         h = self.hw
-        self.nuova_pagina("Il tuo PC", "Ecco cosa ho trovato. In base a questo ti consiglio i modelli.")
+        self.nuova_pagina(T("Il tuo PC", "Your PC"),
+                          T("Ecco cosa ho trovato. In base a questo ti consiglio i modelli.",
+                            "Here is what I found. I will recommend the models based on this."))
         g = ttk.Frame(self.corpo)
         g.pack(fill="x", pady=4)
         if h["nv"]:
-            video = f"{h['nv'][0]} ({h['vram']:.0f} GB) - verrà usata per andare più veloce"
+            video = f"{h['nv'][0]} ({h['vram']:.0f} GB) - " + T("verrà usata per andare più veloce",
+                                                                 "it will be used to go faster")
         else:
-            video = f"{h['schede'] or 'non rilevata'} - nessuna scheda NVIDIA: si usa il processore"
-        righe = [("Memoria (RAM)", f"{h['ram']:.0f} GB"),
-                 ("Processore", f"{h['cpu']} ({h['thread']} thread)"),
-                 ("Scheda video", video),
-                 ("Spazio libero", f"{h['libero']:.0f} GB")]
+            video = (f"{h['schede'] or T('non rilevata', 'not detected')} - "
+                     + T("nessuna scheda NVIDIA: si usa il processore", "no NVIDIA card: the processor is used"))
+        righe = [(T("Memoria (RAM)", "Memory (RAM)"), f"{h['ram']:.0f} GB"),
+                 (T("Processore", "Processor"), f"{h['cpu']} ({h['thread']} " + T("thread)", "threads)")),
+                 (T("Scheda video", "Graphics card"), video),
+                 (T("Spazio libero", "Free space"), f"{h['libero']:.0f} GB")]
         for i, (k, v) in enumerate(righe):
             ttk.Label(g, text=k + ":", font=("Segoe UI", 10, "bold")).grid(row=i, column=0, sticky="nw", pady=3)
             ttk.Label(g, text=v, wraplength=470, justify="left").grid(row=i, column=1, sticky="w", padx=12, pady=3)
         gia = []
         if h["whisper_ok"]:
-            gia.append("modello di trascrizione (" + ", ".join(sorted(h["whisper_ok"])) + ")")
+            gia.append(T("modello di trascrizione", "transcription model")
+                       + " (" + ", ".join(sorted(h["whisper_ok"])) + ")")
         if h["ollama"]:
-            gia.append("Ollama, per gli appunti offline")
+            gia.append(T("Ollama, per gli appunti offline", "Ollama, for offline notes"))
         if gia:
-            ttk.Label(self.corpo, text="Già installato: " + "; ".join(gia) + ". Non verrà riscaricato.",
+            ttk.Label(self.corpo, text=T("Già installato: ", "Already installed: ") + "; ".join(gia)
+                      + T(". Non verrà riscaricato.", ". It will not be downloaded again."),
                       foreground=VERDE, wraplength=640).pack(anchor="w", pady=(14, 0))
         self.azione_avanti = self.pagina_appunti if SOLO_APPUNTI else self.pagina_trascrizione
 
@@ -310,8 +368,8 @@ class Procedura:
         g.pack(anchor="w", fill="x", padx=(26, 0), pady=(2, 8))
         noto = info.get("noto", True)
         for n, (etichetta, colore, testo) in enumerate((
-                ("✔  Punti forti", VERDE if noto else "#777", info["adatto"]),
-                ("⚠  Limiti", "#b35c00", info["limiti"]))):
+                (T("✔  Punti forti", "✔  Strengths"), VERDE if noto else "#777", info["adatto"]),
+                (T("⚠  Limiti", "⚠  Limits"), "#b35c00", info["limiti"]))):
             ttk.Label(g, text=etichetta, foreground=colore, font=("Segoe UI", 9, "bold"), width=13
                       ).grid(row=n, column=0, sticky="nw", pady=1)
             ttk.Label(g, text=testo, foreground="#333" if noto or n else "#777", wraplength=520,
@@ -320,8 +378,9 @@ class Procedura:
     # ------------------------------------------------------------------ 2. trascrizione
     def pagina_trascrizione(self):
         h = self.hw
-        self.nuova_pagina("Modello per la trascrizione",
-                          "Trasforma l'audio in testo. Ho già selezionato quello consigliato per questo PC.",
+        self.nuova_pagina(T("Modello per la trascrizione", "Transcription model"),
+                          T("Trasforma l'audio in testo. Ho già selezionato quello consigliato per questo PC.",
+                            "It turns audio into text. The one recommended for this PC is already selected."),
                           indietro=self.mostra_analisi)
         righe, scelto = sm.consiglia_whisper(h["ram"], h["vram"], h["thread"])
         attuale = next((w for w in sm.WHISPER if w["qualita"] == h["cfg"].get("qualita")), None)
@@ -332,32 +391,46 @@ class Procedura:
         for w, minuti, gpu in righe:
             note = []
             if w is scelto:
-                note.append("CONSIGLIATO")
+                note.append(T("CONSIGLIATO", "RECOMMENDED"))
             if w["nome"] in h["whisper_ok"]:
-                note.append("già scaricato")
-            titolo = (f"Qualità {motore.NOMI_QUALITA.get(w['qualita'], w['qualita']).lower()}  ({w['nome']})"
+                note.append(T("già scaricato", "already downloaded"))
+            nome_q = NOMI_QUALITA.get(w["qualita"], w["qualita"])
+            titolo = (T(f"Qualità {nome_q.lower()}", f"{nome_q} quality") + f"  ({w['nome']})"
                       + ("   ★ " + ", ".join(note) if note else ""))
             ttk.Radiobutton(self.corpo, text=titolo, value=w["nome"], variable=self.v_whisper,
                             style="Voce.TRadiobutton").pack(anchor="w", pady=(10, 0))
-            dove = "con la scheda video" if gpu else "con il processore"
-            ttk.Label(self.corpo, foreground=GRIGIO,
-                      text=f"Precisione: {w['precisione']} · download {w['gb']} GB · "
-                           f"1 ora di audio in circa {minuti:.0f} min {dove}").pack(anchor="w", padx=24)
-            self._adatto_limiti(motore.INFO_WHISPER.get(w["nome"]))
+            if EN:
+                dove = "with the graphics card" if gpu else "with the processor"
+                dett = (f"Accuracy: {w.get('precisione_en', w['precisione'])} · {w['gb']} GB download · "
+                        f"1 hour of audio in about {minuti:.0f} min {dove}")
+            else:
+                dove = "con la scheda video" if gpu else "con il processore"
+                dett = (f"Precisione: {w['precisione']} · download {w['gb']} GB · "
+                        f"1 ora di audio in circa {minuti:.0f} min {dove}")
+            ttk.Label(self.corpo, foreground=GRIGIO, text=dett).pack(anchor="w", padx=24)
+            self._adatto_limiti(INFO_WHISPER.get(w["nome"]))
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=640, justify="left",
-                  text=f"\nℹ Vale per tutti i modelli: {motore.LIMITI_TRASCRIZIONE}\n"
-                       "I tempi sono indicativi. La qualità si può cambiare quando vuoi dall'app.").pack(anchor="w")
+                  text=T(f"\nℹ Vale per tutti i modelli: {LIMITI_TRASCRIZIONE}\n"
+                         "I tempi sono indicativi. La qualità si può cambiare quando vuoi dall'app.",
+                         f"\nℹ Applies to every model: {LIMITI_TRASCRIZIONE}\n"
+                         "Times are approximate. You can change the quality whenever you like in the app.")
+                  ).pack(anchor="w")
         self.azione_avanti = self.pagina_appunti
 
     # ------------------------------------------------------------------ 3. appunti
     def pagina_appunti(self):
         h = self.hw
-        self.nuova_pagina("Appunti offline (facoltativi)",
-                          "Con un modello di intelligenza artificiale sul PC, Sbobina crea anche gli appunti "
-                          "(sommario, concetti chiave, domande d'esame) senza Internet.",
+        self.nuova_pagina(T("Appunti offline (facoltativi)", "Offline notes (optional)"),
+                          T("Con un modello di intelligenza artificiale scaricato sul PC, Sbobina crea anche gli "
+                            "appunti (sommario, concetti chiave, domande d'esame) senza Internet. Ti mostro solo "
+                            "i modelli che questo PC regge.",
+                            "With an AI model downloaded to your PC, Sbobina also writes the notes (summary, "
+                            "key concepts, exam questions) without Internet. Only the models this PC can run "
+                            "are available."),
                           indietro=self.mostra_analisi if SOLO_APPUNTI else self.pagina_trascrizione,
-                          avanti="Installa")
+                          avanti=T("Installa", "Install"))
         righe, scelto = sm.consiglia(h["ram"], h["vram"], h["thread"], h["libero"])
+        accurato = sm.consiglia_accurato(righe, scelto)
         in_uso = h["cfg"].get("ollama_modello")
         ha_attuale = bool(in_uso and in_uso in h["installati"])
         if not hasattr(self, "v_modello"):
@@ -366,71 +439,105 @@ class Procedura:
         self.righe_appunti = righe
 
         if ha_attuale:
-            ttk.Radiobutton(self.corpo, text=f"Tieni il modello già installato ({in_uso})", value=ATTUALE,
+            ttk.Radiobutton(self.corpo, text=T(f"Tieni il modello già installato ({in_uso})",
+                                               f"Keep the model already installed ({in_uso})"), value=ATTUALE,
                             variable=self.v_modello, style="Voce.TRadiobutton").pack(anchor="w", pady=(6, 0))
-            self._adatto_limiti(motore.info_appunti(in_uso, sm.MODELLI))
+            self._adatto_limiti(info_appunti(in_uso))
+        if accurato:
+            m_acc = next(r for r in righe if r[0] is accurato)
+            ttk.Label(self.corpo, foreground=BLU, wraplength=640, justify="left",
+                      text=T(f"💡 Se vuoi appunti più accurati e puoi aspettare di più, questo PC regge anche "
+                             f"{accurato['tag']} (circa {m_acc[3]:.0f} min per 1 ora di lezione invece di "
+                             f"{next(r for r in righe if r[0] is scelto)[3]:.0f}).",
+                             f"💡 If you want more accurate notes and can wait longer, this PC can also run "
+                             f"{accurato['tag']} (about {m_acc[3]:.0f} min per hour of lecture instead of "
+                             f"{next(r for r in righe if r[0] is scelto)[3]:.0f}).")
+                      ).pack(anchor="w", pady=(6, 0))
         for m, ok, vel, minuti in righe:
             note = []
             if m is scelto:
-                note.append("CONSIGLIATO")
+                note.append(T("CONSIGLIATO", "RECOMMENDED"))
+            if m is accurato:
+                note.append(T("PIÙ ACCURATO, più lento", "MORE ACCURATE, slower"))
             if m["tag"] in h["installati"]:
-                note.append("già installato")
-            titolo = f"{m['tag']}  - appunti {m['qualita']}" + ("   ★ " + ", ".join(note) if note else "")
+                note.append(T("già installato", "already installed"))
+            titolo = (f"{m['tag']}  - " + T(f"appunti {m['qualita']}", f"{campo(m, 'qualita')} notes")
+                      + ("   ★ " + ", ".join(note) if note else ""))
             rb = ttk.Radiobutton(self.corpo, text=titolo, value=m["tag"], variable=self.v_modello,
                                  style="Voce.TRadiobutton")
             rb.pack(anchor="w", pady=(8, 0))
             if ok:
-                dett = f"Download {m['gb']} GB · {vel} · 1 ora di lezione in circa {minuti:.0f} min"
+                dett = T(f"Download {m['gb']} GB · {vel} · 1 ora di lezione in circa {minuti:.0f} min",
+                         f"{m['gb']} GB download · {vel} · 1 hour of lecture in about {minuti:.0f} min")
             else:
-                dett = f"Non adatto a questo PC: {vel.lower()}"
+                dett = T(f"Non adatto a questo PC: {vel}", f"Not suitable for this PC: {vel}")
                 rb.configure(state="disabled")
-            if m.get("nota"):
-                dett += f"\n{m['nota'][0].upper()}{m['nota'][1:]}"
+            nota = campo(m, "nota")
+            if nota:
+                dett += f"\n{nota[0].upper()}{nota[1:]}"
             ttk.Label(self.corpo, text=dett, foreground=GRIGIO, wraplength=600,
                       justify="left").pack(anchor="w", padx=24)
-            self._adatto_limiti(motore.info_appunti(m["tag"], sm.MODELLI))
+            rtx = sm.scheda_consigliata(m)
+            if rtx and h["vram"] < rtx[0] - 0.5:  # con questa scheda il modello andrebbe tutto in VRAM
+                ttk.Label(self.corpo, foreground="#5a4a9c", wraplength=600, justify="left",
+                          text=T(f"🎮 Veloce con una NVIDIA da {rtx[0]} GB o più: {rtx[1]}",
+                                 f"🎮 Fast with an NVIDIA card of {rtx[0]} GB or more: {rtx[1]}")
+                          ).pack(anchor="w", padx=24)
+            self._adatto_limiti(info_appunti(m["tag"]))
 
         # modelli già presenti nel PC ma fuori dal catalogo (es. usati da altri programmi)
         catalogo = {m["tag"] for m in sm.MODELLI} | {m["tag"] + ":latest" for m in sm.MODELLI}
         altri = [a for a in h["altri"] if a[0] not in catalogo and not (ha_attuale and a[0] in (in_uso, in_uso + ":latest"))]
         if altri:
-            ttk.Label(self.corpo, text="Altri modelli già installati su questo PC (niente da scaricare):",
+            ttk.Label(self.corpo, text=T("Altri modelli già installati su questo PC (niente da scaricare):",
+                                         "Other models already on this PC (nothing to download):"),
                       font=("Segoe UI", 10, "bold"), foreground=BLU).pack(anchor="w", pady=(14, 0))
             for nome, gb, capacita in altri:
                 ttk.Radiobutton(self.corpo, text=nome, value=nome, variable=self.v_modello).pack(anchor="w", pady=(4, 0))
-                nota = f"{gb:.1f} GB · la velocità viene misurata dopo la scelta"
+                nota = f"{gb:.1f} GB · " + T("la velocità viene misurata dopo la scelta",
+                                             "its speed is measured after you choose it")
                 if "coder" in nome.lower():
-                    nota += " · specializzato nel codice: negli appunti in italiano rende meno"
+                    nota += T(" · specializzato nel codice: negli appunti in italiano rende meno",
+                              " · specialised in code: weaker for lecture notes")
                 elif "vision" in capacita and gb < 2.5:
-                    nota += " · pensato per le immagini: poco adatto agli appunti"
+                    nota += T(" · pensato per le immagini: poco adatto agli appunti",
+                              " · made for images: not well suited to notes")
                 ttk.Label(self.corpo, text=nota, foreground=GRIGIO).pack(anchor="w", padx=24)
-                self._adatto_limiti(motore.INFO_SCONOSCIUTO)
+                self._adatto_limiti(info_appunti(nome))
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=640, justify="left",
-                  text=f"\nℹ Vale per tutti i modelli: {motore.LIMITI_APPUNTI}").pack(anchor="w")
-        ttk.Radiobutton(self.corpo, text="No, solo la trascrizione", value=NESSUNO, variable=self.v_modello,
-                        style="Voce.TRadiobutton").pack(anchor="w", pady=(12, 0))
+                  text=T("\nℹ Vale per tutti i modelli: ", "\nℹ Applies to every model: ") + LIMITI_APPUNTI
+                  ).pack(anchor="w")
+        ttk.Radiobutton(self.corpo, text=T("No, solo la trascrizione", "No, transcription only"), value=NESSUNO,
+                        variable=self.v_modello, style="Voce.TRadiobutton").pack(anchor="w", pady=(12, 0))
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=620,
-                  text="Il file della trascrizione (.md) potrai caricarlo tu nella chat di Gemini o ChatGPT."
+                  text=T("Il file della trascrizione (.md) potrai caricarlo tu nella chat di Gemini o ChatGPT.",
+                         "You can upload the transcription file (.md) to a Gemini or ChatGPT chat yourself.")
                   ).pack(anchor="w", padx=24)
         if not h["ollama"]:
             ttk.Label(self.corpo, foreground=GRIGIO, wraplength=640,
-                      text="\nPer gli appunti offline verrà installato anche Ollama, il programma che fa "
-                           "funzionare il modello (circa 1 GB).").pack(anchor="w")
+                      text=T("\nPer gli appunti offline verrà installato anche Ollama, il programma che fa "
+                             "funzionare il modello (circa 1 GB).",
+                             "\nFor offline notes, Ollama will also be installed: the program that runs "
+                             "the model (about 1 GB).")).pack(anchor="w")
         if not scelto:
             ttk.Label(self.corpo, foreground="#b35c00", wraplength=640,
-                      text="\nQuesto PC non ha abbastanza memoria o spazio per un modello locale adatto."
+                      text=T("\nQuesto PC non ha abbastanza memoria o spazio per un modello locale adatto.",
+                             "\nThis PC does not have enough memory or disk space for a suitable local model.")
                       ).pack(anchor="w")
         ttk.Label(self.corpo, foreground=GRIGIO, wraplength=640,
-                  text=f"\nModelli consigliati: {sm.FONTE_CATALOGO}. Tempi stimati: dopo il download "
-                       f"la velocità viene misurata davvero.").pack(anchor="w")
+                  text=T(f"\nModelli consigliati: {sm.fonte_catalogo()}. Tempi stimati: dopo il download "
+                         f"la velocità viene misurata davvero.",
+                         f"\nRecommended models: {sm.fonte_catalogo()}. Times are estimates: after the "
+                         f"download the real speed is measured.")).pack(anchor="w")
         self.azione_avanti = self.pagina_installazione
 
     # ------------------------------------------------------------------ 4. installazione
     def pagina_installazione(self):
-        self.nuova_pagina("Installazione in corso",
-                          "Scarico e preparo i modelli scelti. Può richiedere un po', dipende dalla connessione.",
-                          avanti="Avanti >", avanti_ok=False)
-        self.l_stato = ttk.Label(self.corpo, text="Inizio...", wraplength=640)
+        self.nuova_pagina(T("Installazione in corso", "Installing"),
+                          T("Scarico e preparo i modelli scelti. Può richiedere un po', dipende dalla connessione.",
+                            "Downloading and preparing the chosen models. It can take a while, depending on "
+                            "your connection."), avanti_ok=False)
+        self.l_stato = ttk.Label(self.corpo, text=T("Inizio...", "Starting..."), wraplength=640)
         self.l_stato.pack(anchor="w")
         self.barra = ttk.Progressbar(self.corpo, mode="determinate", maximum=100)
         self.barra.pack(fill="x", pady=(8, 14))
@@ -451,14 +558,15 @@ class Procedura:
             riepilogo["whisper"] = whisper
         if modello == ATTUALE:
             riepilogo["appunti"] = self.hw["cfg"].get("ollama_modello")
-            self._fatto(f"Appunti offline: tengo {riepilogo['appunti']}")
+            self._fatto(T(f"Appunti offline: tengo {riepilogo['appunti']}",
+                          f"Offline notes: keeping {riepilogo['appunti']}"))
         elif modello != NESSUNO:
             riepilogo["appunti"] = self._installa_appunti(modello)
         if not SOLO_APPUNTI:
-            self.stato("Creo il collegamento sul desktop...")
+            self.stato(T("Creo il collegamento sul desktop...", "Creating the desktop shortcut..."))
             self._collegamento()
-            self._fatto("Collegamento 'Sbobina' creato sul desktop")
-        self.stato("Fatto!", 1.0)
+            self._fatto(T("Collegamento 'Sbobina' creato sul desktop", "'Sbobina' shortcut created on the desktop"))
+        self.stato(T("Fatto!", "Done!"), 1.0)
         self.q.put(("finito", riepilogo))
 
     # --- Whisper --------------------------------------------------------------------
@@ -468,7 +576,8 @@ class Procedura:
         cfg["qualita"] = w["qualita"]
         sm.CONFIG.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
         if nome in self.hw["whisper_ok"]:
-            self._fatto(f"Modello di trascrizione {nome}: già scaricato")
+            self._fatto(T(f"Modello di trascrizione {nome}: già scaricato",
+                          f"Transcription model {nome}: already downloaded"))
             return
         from faster_whisper.utils import download_model
         cartella = Path(os.environ["HF_HOME"])
@@ -487,20 +596,22 @@ class Procedura:
         threading.Thread(target=scarica, daemon=True).start()
         while not fine.wait(0.7):
             fatto = dimensione(cartella) - inizio
-            self.stato(f"Scarico il modello di trascrizione {nome}: "
-                       f"{fatto / 1e9:.1f} di ~{w['gb']} GB", min(fatto / atteso, 0.99))
+            self.stato(T(f"Scarico il modello di trascrizione {nome}: {fatto / 1e9:.1f} di ~{w['gb']} GB",
+                         f"Downloading the transcription model {nome}: {fatto / 1e9:.1f} of ~{w['gb']} GB"),
+                       min(fatto / atteso, 0.99))
         if errore:
-            raise RuntimeError(f"Download del modello di trascrizione non riuscito: {errore[0]}")
-        self._fatto(f"Modello di trascrizione {nome} scaricato")
+            raise RuntimeError(T("Download del modello di trascrizione non riuscito: ",
+                                 "Transcription model download failed: ") + str(errore[0]))
+        self._fatto(T(f"Modello di trascrizione {nome} scaricato", f"Transcription model {nome} downloaded"))
 
     # --- Ollama e modello per gli appunti -------------------------------------------
     def _prepara_ollama(self):
         exe = trova_ollama()
         if exe:
-            self._fatto("Ollama: già installato")
+            self._fatto(T("Ollama: già installato", "Ollama: already installed"))
         else:
             dest = Path(tempfile.gettempdir()) / "OllamaSetup.exe"
-            self.stato("Scarico Ollama...", 0)
+            self.stato(T("Scarico Ollama...", "Downloading Ollama..."), 0)
             try:
                 with urllib.request.urlopen(URL_OLLAMA, timeout=60) as r, open(dest, "wb") as f:
                     tot, fatto = int(r.headers.get("Content-Length") or 0), 0
@@ -508,13 +619,14 @@ class Procedura:
                         f.write(blocco)
                         fatto += len(blocco)
                         if tot:
-                            self.stato(f"Scarico Ollama: {fatto / 1e6:.0f} di {tot / 1e6:.0f} MB", fatto / tot)
-                self.stato("Installo Ollama...")
+                            self.stato(T(f"Scarico Ollama: {fatto / 1e6:.0f} di {tot / 1e6:.0f} MB",
+                                         f"Downloading Ollama: {fatto / 1e6:.0f} of {tot / 1e6:.0f} MB"), fatto / tot)
+                self.stato(T("Installo Ollama...", "Installing Ollama..."))
                 subprocess.run([str(dest), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"],
                                creationflags=sm.NO_WINDOW)
             except Exception as e:
                 print("Installer di Ollama non riuscito, provo con winget:", e, flush=True)
-                self.stato("Installo Ollama...")
+                self.stato(T("Installo Ollama...", "Installing Ollama..."))
                 subprocess.run(["winget", "install", "-e", "--id", "Ollama.Ollama", "--silent",
                                 "--accept-package-agreements", "--accept-source-agreements"],
                                creationflags=sm.NO_WINDOW)
@@ -522,11 +634,13 @@ class Procedura:
                 dest.unlink(missing_ok=True)
             exe = trova_ollama()
             if not exe:
-                raise RuntimeError("Installazione di Ollama non riuscita. Puoi installarlo da https://ollama.com "
-                                   "e poi rilanciare l'installazione.")
-            self._fatto("Ollama installato")
+                raise RuntimeError(T("Installazione di Ollama non riuscita. Puoi installarlo da https://ollama.com "
+                                     "e poi rilanciare l'installazione.",
+                                     "Ollama could not be installed. You can install it from https://ollama.com "
+                                     "and then run the setup again."))
+            self._fatto(T("Ollama installato", "Ollama installed"))
         if not sm.ollama_attivo():
-            self.stato("Avvio Ollama...")
+            self.stato(T("Avvio Ollama...", "Starting Ollama..."))
             subprocess.Popen([exe, "serve"], creationflags=sm.NO_WINDOW,
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             for _ in range(40):
@@ -534,7 +648,8 @@ class Procedura:
                 if sm.ollama_attivo():
                     break
             else:
-                raise RuntimeError("Ollama non si avvia. Riavvia il PC e rilancia l'installazione.")
+                raise RuntimeError(T("Ollama non si avvia. Riavvia il PC e rilancia l'installazione.",
+                                     "Ollama does not start. Restart the PC and run the setup again."))
         return exe
 
     def _scarica_modello(self, tag, gb):
@@ -545,31 +660,40 @@ class Procedura:
             for riga in r:
                 d = json.loads(riga or b"{}")
                 if d.get("error"):
-                    raise RuntimeError(f"Download di {tag} non riuscito: {d['error']}")
+                    errore = d["error"]
+                    if "newer version" in errore.lower() or "requires" in errore.lower():
+                        errore += T(" (aggiorna Ollama da https://ollama.com e riprova)",
+                                    " (update Ollama from https://ollama.com and try again)")
+                    raise RuntimeError(T(f"Download di {tag} non riuscito: ", f"Download of {tag} failed: ") + errore)
                 if d.get("total"):
                     parti[d.get("digest", "")] = (d.get("completed", 0), d["total"])
                     fatto = sum(c for c, _ in parti.values())
                     tot = max(sum(t for _, t in parti.values()), gb * 1e9)
-                    self.stato(f"Scarico il modello per gli appunti {tag}: {fatto / 1e9:.1f} di "
-                               f"~{tot / 1e9:.1f} GB", fatto / tot)
+                    self.stato(T(f"Scarico il modello per gli appunti {tag}: {fatto / 1e9:.1f} di ~{tot / 1e9:.1f} GB",
+                                 f"Downloading the notes model {tag}: {fatto / 1e9:.1f} of ~{tot / 1e9:.1f} GB"),
+                               fatto / tot)
                 elif d.get("status") not in (None, "success"):
                     self.stato(f"{tag}: {d['status']}...")
 
     def _installa_appunti(self, tag):
         self._prepara_ollama()
         righe = self.righe_appunti
+        gia = T("Modello per gli appunti {}: già installato", "Notes model {}: already installed")
+        misuro = T("Misuro la velocità reale di {} su questo PC (1-3 minuti)...",
+                   "Measuring the real speed of {} on this PC (1-3 minutes)...")
+        misurata = T("Velocità misurata: appunti di 1 ora di lezione in circa {:.0f} min",
+                     "Measured speed: notes for 1 hour of lecture in about {:.0f} min")
         if not any(r[0]["tag"] == tag for r in righe):  # modello già installato, fuori catalogo
-            self._fatto(f"Modello per gli appunti {tag}: già installato")
+            self._fatto(gia.format(tag))
             vel = sm.leggi_cfg().get("velocita") or {}
             if vel.get("modello") == tag:
                 sm.salva_modello(tag)
                 return tag
-            self.stato(f"Misuro la velocità reale di {tag} su questo PC (1-3 minuti)...")
+            self.stato(misuro.format(tag))
             try:
                 lettura, scrittura = sm.misura_velocita(tag)
                 sm.salva_modello(tag, lettura, scrittura)
-                self._fatto(f"Velocità misurata: appunti di 1 ora di lezione in circa "
-                            f"{stima_minuti(scrittura, lettura):.0f} min")
+                self._fatto(misurata.format(stima_minuti(scrittura, lettura)))
             except Exception as e:
                 print("Misura non riuscita:", e, flush=True)
                 sm.salva_modello(tag)
@@ -577,15 +701,15 @@ class Procedura:
         while True:
             m = next(r[0] for r in righe if r[0]["tag"] == tag)
             if tag in sm.modelli_installati():
-                self._fatto(f"Modello per gli appunti {tag}: già installato")
+                self._fatto(gia.format(tag))
                 vel = sm.leggi_cfg().get("velocita") or {}
                 if vel.get("modello") == tag:
                     sm.salva_modello(tag)
                     return tag
             else:
                 self._scarica_modello(tag, m["gb"])
-                self._fatto(f"Modello per gli appunti {tag} scaricato")
-            self.stato(f"Misuro la velocità reale di {tag} su questo PC (1-3 minuti)...")
+                self._fatto(T(f"Modello per gli appunti {tag} scaricato", f"Notes model {tag} downloaded"))
+            self.stato(misuro.format(tag))
             try:
                 lettura, scrittura = sm.misura_velocita(tag)
             except Exception as e:
@@ -594,16 +718,21 @@ class Procedura:
                 return tag
             minuti = stima_minuti(scrittura, lettura)
             sm.salva_modello(tag, lettura, scrittura)
-            self._fatto(f"Velocità misurata: appunti di 1 ora di lezione in circa {minuti:.0f} min")
+            self._fatto(misurata.format(minuti))
             idx = next(i for i, r in enumerate(righe) if r[0]["tag"] == tag)
             leggero = next((r[0] for r in righe[idx + 1:] if r[1]), None)
             if minuti <= sm.LIMITE_MINUTI or not leggero:
                 return tag
-            if not self.chiedi("Modello lento", f"Su questo PC {tag} impiega circa {minuti:.0f} minuti per "
-                               f"gli appunti di 1 ora di lezione.\n\nVuoi passare a {leggero['tag']} "
-                               f"({leggero['gb']} GB)? Fa appunti un po' meno accurati ma in molto meno tempo."):
+            if not self.chiedi(T("Modello lento", "Slow model"),
+                               T(f"Su questo PC {tag} impiega circa {minuti:.0f} minuti per gli appunti di 1 ora "
+                                 f"di lezione.\n\nVuoi passare a {leggero['tag']} ({leggero['gb']} GB)? Fa appunti "
+                                 f"un po' meno accurati ma in molto meno tempo.",
+                                 f"On this PC {tag} takes about {minuti:.0f} minutes for the notes of 1 hour of "
+                                 f"lecture.\n\nSwitch to {leggero['tag']} ({leggero['gb']} GB)? Its notes are a "
+                                 f"little less accurate but take much less time.")):
                 return tag
-            if self.chiedi("Liberare spazio", f"Rimuovo {tag} per liberare {m['gb']} GB?"):
+            if self.chiedi(T("Liberare spazio", "Free up space"),
+                           T(f"Rimuovo {tag} per liberare {m['gb']} GB?", f"Remove {tag} to free {m['gb']} GB?")):
                 subprocess.run([trova_ollama(), "rm", tag], creationflags=sm.NO_WINDOW)
             tag = leggero["tag"]
 
@@ -630,27 +759,36 @@ class Procedura:
 
     # ------------------------------------------------------------------ 5. fine
     def pagina_fine(self, riepilogo):
-        self.nuova_pagina("Sbobina è pronto!",
-                          "Trascina un audio di una lezione nella finestra di Sbobina per iniziare."
-                          if not SOLO_APPUNTI else "Il modello per gli appunti offline è pronto.",
-                          avanti="Fine")
+        if SOLO_APPUNTI:
+            sotto = T("Il modello per gli appunti offline è pronto.", "The offline notes model is ready.")
+        else:
+            sotto = T("Trascina un audio di una lezione nella finestra di Sbobina per iniziare.",
+                      "Drag a lecture recording into the Sbobina window to start.")
+        self.nuova_pagina(T("Sbobina è pronto!", "Sbobina is ready!"), sotto, avanti=T("Fine", "Finish"))
         self.b_annulla.pack_forget()
         if "whisper" in riepilogo:
-            self.testo(self.corpo, f"✔  Trascrizione: {riepilogo['whisper']}")
+            self.testo(self.corpo, T("✔  Trascrizione: ", "✔  Transcription: ") + riepilogo["whisper"])
         if riepilogo.get("appunti"):
             vel = sm.leggi_cfg().get("velocita") or {}
             extra = ""
             if vel.get("modello") == riepilogo["appunti"]:
-                extra = (f"  (1 ora di lezione in circa "
-                         f"{stima_minuti(vel['scrittura'], vel['lettura']):.0f} min)")
-            self.testo(self.corpo, f"✔  Appunti offline: {riepilogo['appunti']}{extra}")
+                minuti = stima_minuti(vel["scrittura"], vel["lettura"])
+                extra = T(f"  (1 ora di lezione in circa {minuti:.0f} min)",
+                          f"  (1 hour of lecture in about {minuti:.0f} min)")
+            self.testo(self.corpo, T("✔  Appunti offline: ", "✔  Offline notes: ") + riepilogo["appunti"] + extra)
         elif not SOLO_APPUNTI:
-            self.testo(self.corpo, "✖  Appunti offline: non installati (potrai aggiungerli dall'app, "
-                                   "con il pulsante 'Scegli / installa modello...')")
+            self.testo(self.corpo, T("✖  Appunti offline: non installati (potrai aggiungerli dall'app, "
+                                     "con il pulsante 'Scegli / installa modello...')",
+                                     "✖  Offline notes: not installed (you can add them later from the app, "
+                                     "with the 'Scegli / installa modello...' button)"))
         if not SOLO_APPUNTI:
-            self.testo(self.corpo, "✔  Collegamento 'Sbobina' sul desktop")
+            self.testo(self.corpo, T("✔  Collegamento 'Sbobina' sul desktop", "✔  'Sbobina' shortcut on the desktop"))
+            if EN:
+                self.testo(self.corpo, "ℹ  The Sbobina app itself is in Italian for now; transcription is set "
+                                       "for Italian lectures.", foreground=GRIGIO)
             self.v_apri = tk.BooleanVar(value=True)
-            ttk.Checkbutton(self.corpo, text="Apri Sbobina adesso", variable=self.v_apri).pack(anchor="w", pady=(18, 0))
+            ttk.Checkbutton(self.corpo, text=T("Apri Sbobina adesso", "Open Sbobina now"),
+                            variable=self.v_apri).pack(anchor="w", pady=(18, 0))
         self.azione_avanti = self.chiudi
 
     def chiudi(self):
