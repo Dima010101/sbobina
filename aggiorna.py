@@ -7,8 +7,10 @@ modelli già scaricati, Python privato e audio restano dove sono.
 """
 import io
 import json
+import os
 import re
 import subprocess
+import sys
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -64,10 +66,17 @@ def aggiorna(avanzamento=lambda testo: None, url_zip=URL_ZIP) -> int:
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(z.read(voce))
+            permessi = (voce.external_attr >> 16) & 0o777
+            if os.name != "nt" and permessi & 0o111:  # Mac: Installa.command resta eseguibile
+                os.chmod(dest, permessi)
             n += 1
     # se la nuova versione richiede componenti nuovi, li installa (se ci sono già non fa nulla)
-    uv = cartella / "strumenti" / "uv.exe"
-    py = cartella / ".venv" / "Scripts" / "python.exe"
+    if sys.platform == "darwin":
+        uv = cartella / "strumenti" / "uv"
+        py = cartella / ".venv" / "bin" / "python"
+    else:
+        uv = cartella / "strumenti" / "uv.exe"
+        py = cartella / ".venv" / "Scripts" / "python.exe"
     if uv.exists() and py.exists() and (cartella / "requisiti.txt").exists():
         avanzamento("Controllo i componenti...")
         subprocess.run([str(uv), "pip", "install", "--python", str(py), "-r", str(cartella / "requisiti.txt")],

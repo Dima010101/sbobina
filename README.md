@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dima010101/sbobina/archive/refs/heads/main.zip"><b>⬇ Scarica Sbobina</b></a>
-  &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; gratis e offline
+  &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; Mac (sperimentale) &nbsp;·&nbsp; gratis e offline
   &nbsp;·&nbsp; 🇬🇧 <a href="README.en.md">English</a>
 </p>
 
@@ -80,6 +80,44 @@ quando esce un modello migliore basta aggiornare quel file.
 7. Alla fine sul desktop compare **Sbobina**. Fatto!
 
 Gli appunti offline si possono aggiungere o cambiare anche dopo, dall'app (*Scegli / installa modello...*).
+
+## Installazione su Mac (sperimentale)
+
+> ⚠️ La versione per Mac è nuova e **non è ancora stata provata su un Mac vero**. Se qualcosa non va,
+> il file `installazione.log` nella cartella di Sbobina dice dove si è fermata.
+
+**Ti serve:** un Mac con chip **Apple (M1, M2, M3, M4...)**; funziona anche su un Mac con processore Intel,
+ma più lentamente. Per gli appunti offline serve **macOS 14 (Sonoma) o più recente** (lo richiede Ollama).
+Spazio libero e Internet come su Windows.
+
+1. Clicca **[⬇ Scarica Sbobina](https://github.com/Dima010101/sbobina/archive/refs/heads/main.zip)**:
+   il Mac estrae lo ZIP da solo nella cartella *Download* (se non lo fa, fai doppio clic sullo ZIP).
+2. **Sposta la cartella estratta** in un posto dove la terrai, per esempio nella tua cartella Inizio
+   (quella con il tuo nome) o in *Documenti*. Dopo l'installazione non spostarla più.
+3. Apri **`Installa.command`** con **clic destro (o Ctrl + clic) → Apri → Apri**.
+   > Il Mac avvisa che il file viene da *"uno sviluppatore non identificato"* o che *"Apple non può verificare"*
+   > che sia sicuro: succede perché Sbobina è gratuita e **non è firmata da Apple** (la firma costa).
+   >
+   > Su **macOS 15 (Sequoia) e più recenti** il clic destro non basta: fai doppio clic, chiudi l'avviso con **Fine**,
+   > poi apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri in basso e clicca **Apri comunque**
+   > accanto a `Installa.command` (ti chiede la password del Mac).
+   >
+   > Se il Terminale chiede di accedere alla cartella *Download* o *Documenti*, clicca **Consenti**.
+4. Si apre una finestra del **Terminale** che chiede la lingua e prepara i componenti
+   (Python privato dentro la cartella, come su Windows). Non serve scrivere nulla.
+5. Poi si apre la stessa **procedura guidata** di Windows. Se scegli gli appunti offline, installa anche
+   **Ollama** nella cartella *Applicazioni*.
+6. Alla fine sulla **Scrivania** compare l'app **Sbobina**: aprila con un doppio clic (puoi trascinarla nel Dock).
+   In alternativa usa `Apri Sbobina.command` nella cartella.
+
+Differenze rispetto a Windows:
+
+- **Trascrizione**: sul Mac Whisper usa il **processore** (non ci sono schede NVIDIA), quindi è più lenta che
+  con una scheda video: con la qualità *Media* aspettati circa 25-35 minuti per un'ora di lezione (stima).
+- **Appunti offline**: sui Mac con chip Apple Ollama usa la **GPU del chip**, che condivide la memoria (RAM)
+  con il resto del Mac. L'installer ne tiene conto e propone i modelli adatti alla RAM del tuo Mac.
+- **PDF**: per creare gli appunti in PDF serve **Google Chrome** (gratuito, [google.com/chrome](https://www.google.com/chrome/)).
+  Senza Chrome gli appunti restano in formato Markdown (`.md`) e Sbobina te lo dice.
 
 ## Uso
 
@@ -228,6 +266,9 @@ impostazioni, modelli e componenti già scaricati restano.
 Cancella la cartella di Sbobina e il collegamento sul desktop. Se avevi installato gli appunti offline e
 non usi Ollama per altro, disinstalla anche **Ollama** da *Impostazioni → App*.
 
+Sul Mac: sposta nel Cestino la cartella di Sbobina e l'app **Sbobina** sulla Scrivania; Ollama (se non lo usi
+per altro) si toglie spostando nel Cestino **Ollama** dalla cartella *Applicazioni*.
+
 ## Cosa fa, nel dettaglio
 
 - **Trascrizione offline**: audio lunghi (2-3 ore), salta i silenzi, mostra avanzamento e tempo residuo.
@@ -256,6 +297,9 @@ non usi Ollama per altro, disinstalla anche **Ollama** da *Impostazioni → App*
 | Gli appunti sono lenti | Riduci i cicli di revisione o scegli un modello più leggero (*Scegli / installa modello...*). |
 | La trascrizione sbaglia i termini tecnici | Scrivi la materia e i termini difficili nel campo *Materia e termini difficili* o usa la qualità *Massima*. |
 | Trascrizione vuota o quasi | L'audio è coperto dal rumore: registra più vicino a chi parla. |
+| Mac: *"non può essere aperto"* / *"sviluppatore non identificato"* | Clic destro su `Installa.command` → *Apri*; su macOS 15 e più recenti *Impostazioni di Sistema → Privacy e sicurezza → Apri comunque*. |
+| Mac: il PDF non viene creato | Installa Google Chrome; intanto gli appunti restano in `.md`. |
+| Mac: hai spostato la cartella e Sbobina non parte | Rilancia `Installa.command` dalla nuova posizione: ricrea anche l'app sulla Scrivania. |
 
 ## Privacy
 
@@ -279,6 +323,8 @@ Le impostazioni sono in `config.json` nella cartella dell'app.
 | `installa_gui.py` | Installazione: procedura guidata per la scelta dei modelli (italiano / inglese) |
 | `requisiti.txt` | Componenti Python necessari |
 | `Apri app.bat` | Apre l'app senza il collegamento sul desktop |
+| `Installa.command` | Mac: installazione (scelta della lingua e preparazione dei componenti) |
+| `Apri Sbobina.command` | Mac: apre l'app senza l'app sulla Scrivania |
 
 ## Limiti
 
@@ -288,4 +334,4 @@ Le impostazioni sono in `config.json` nella cartella dell'app.
   i termini più tecnici.
 - Con molto rumore (brusio forte, telefono lontano) la trascrizione peggiora molto.
 - La trascrizione e l'app sono in italiano; l'installazione è anche in inglese.
-- Testato su Windows 11.
+- Testato su Windows 11. La versione per Mac non è ancora stata provata su un Mac vero.

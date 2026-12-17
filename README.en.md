@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/Dima010101/sbobina/archive/refs/heads/main.zip"><b>⬇ Download Sbobina</b></a>
-  &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; free and offline
+  &nbsp;·&nbsp; Windows 10/11 &nbsp;·&nbsp; Mac (experimental) &nbsp;·&nbsp; free and offline
   &nbsp;·&nbsp; 🇮🇹 <a href="README.md">Italiano</a>
 </p>
 
@@ -81,6 +81,43 @@ every time: when a better model comes out, updating that file is enough.
 7. At the end, **Sbobina** appears on the desktop. Done!
 
 Offline notes can also be added or changed later from the app (*Scegli / installa modello...*).
+
+## Setup on a Mac (experimental)
+
+> ⚠️ The Mac version is new and **has not been tried on a real Mac yet**. If something goes wrong,
+> the `installazione.log` file in the Sbobina folder shows where it stopped.
+
+**You need:** a Mac with an **Apple chip (M1, M2, M3, M4...)**; an Intel Mac works too, but more slowly.
+Offline notes need **macOS 14 (Sonoma) or newer** (Ollama requires it). Free space and Internet as on Windows.
+
+1. Click **[⬇ Download Sbobina](https://github.com/Dima010101/sbobina/archive/refs/heads/main.zip)**:
+   the Mac extracts the ZIP by itself in *Downloads* (if it does not, double-click the ZIP).
+2. **Move the extracted folder** to a place where you will keep it, for example your Home folder
+   (the one with your name) or *Documents*. Do not move it again after setup.
+3. Open **`Installa.command`** with **right-click (or Control-click) → Open → Open**.
+   > The Mac warns that the file is from *"an unidentified developer"* or that *"Apple could not verify"*
+   > it is safe: this happens because Sbobina is free and **not signed by Apple** (signing costs money).
+   >
+   > On **macOS 15 (Sequoia) and newer** right-click is not enough: double-click it, close the warning with **Done**,
+   > then open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**
+   > next to `Installa.command` (it asks for your Mac password).
+   >
+   > If Terminal asks to access the *Downloads* or *Documents* folder, click **Allow**.
+4. A **Terminal** window asks for the language and prepares the components
+   (a private Python inside the folder, as on Windows). You do not need to type anything.
+5. Then the same **setup wizard** as on Windows opens. If you choose offline notes, it also installs
+   **Ollama** in the *Applications* folder.
+6. At the end, the **Sbobina** app appears on the **Desktop**: double-click it to open it (you can drag it to the Dock).
+   You can also use `Apri Sbobina.command` in the folder.
+
+Differences from Windows:
+
+- **Transcription**: on a Mac Whisper uses the **processor** (there are no NVIDIA cards), so it is slower than
+  with a graphics card: with *Medium* quality expect about 25-35 minutes per hour of lecture (estimate).
+- **Offline notes**: on Macs with an Apple chip Ollama uses the **chip's GPU**, which shares the memory (RAM)
+  with the rest of the Mac. The setup takes this into account and offers the models your Mac's RAM can run.
+- **PDF**: PDF notes need **Google Chrome** (free, [google.com/chrome](https://www.google.com/chrome/)).
+  Without Chrome the notes stay in Markdown (`.md`) and Sbobina tells you so.
 
 ## Usage
 
@@ -221,6 +258,9 @@ One click updates it in under a minute: settings, models and downloaded componen
 Delete the Sbobina folder and the desktop shortcut. If you installed offline notes and do not use Ollama
 for anything else, also uninstall **Ollama** from *Settings → Apps*.
 
+On a Mac: move the Sbobina folder and the **Sbobina** app on the Desktop to the Trash; to remove Ollama (if you
+do not use it for anything else) move **Ollama** from the *Applications* folder to the Trash.
+
 ## Common problems
 
 | Problem | Solution |
@@ -232,6 +272,9 @@ for anything else, also uninstall **Ollama** from *Settings → Apps*.
 | You moved the folder and Sbobina does not start | Run `Installa.bat` again from the new location. |
 | Notes are slow | Use fewer revision cycles or a lighter model (*Scegli / installa modello...*). |
 | Empty or almost empty transcription | The voice is covered by noise: record closer to the speaker. |
+| Mac: *"cannot be opened"* / *"unidentified developer"* | Right-click `Installa.command` → *Open*; on macOS 15 and newer *System Settings → Privacy & Security → Open Anyway*. |
+| Mac: no PDF is created | Install Google Chrome; meanwhile the notes stay in `.md`. |
+| Mac: you moved the folder and Sbobina does not start | Run `Installa.command` again from the new location: it also recreates the Desktop app. |
 
 ## Privacy
 
@@ -246,4 +289,4 @@ model list (from this GitHub page): it sends no data.
   gets the most technical terms wrong.
 - With a lot of noise (loud chatter, phone far away) the transcription gets much worse.
 - The app and the transcription are in Italian; the setup is also available in English.
-- Tested on Windows 11.
+- Tested on Windows 11. The Mac version has not been tried on a real Mac yet.

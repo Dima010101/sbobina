@@ -22,7 +22,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from motore import NOMI_QUALITA, REPO_GITHUB, stima_minuti, trova_ollama  # stesse stime usate dall'app
+from motore import MAC, NOMI_QUALITA, REPO_GITHUB, nome_chip_mac, stima_minuti, trova_ollama  # stesse stime dell'app
 
 CARTELLA = Path(__file__).resolve().parent
 CONFIG = CARTELLA / "config.json"
@@ -90,7 +90,24 @@ FONTE_CATALOGO = fonte_catalogo()  # per compatibilità (testo in italiano)
 # --------------------------------------------------------------------------- #
 # Rilevamento hardware
 # --------------------------------------------------------------------------- #
+def _sysctl(chiave: str) -> str:
+    """Mac: un valore di sistema (es. hw.memsize), oppure "" se non si legge."""
+    try:
+        return subprocess.run(["sysctl", "-n", chiave], capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:
+        return ""
+
+
+# Mac con chip Apple (M1, M2...): memoria unificata, Ollama usa la GPU del chip (Metal)
+APPLE_SILICON = MAC and _sysctl("hw.optional.arm64") == "1"
+
+
 def ram_gb() -> float:
+    if MAC:
+        try:
+            return int(_sysctl("hw.memsize")) / 2**30
+        except ValueError:
+            pass
     if os.name == "nt":
         class MEM(ctypes.Structure):
             _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
@@ -107,6 +124,8 @@ def ram_gb() -> float:
 
 def gpu_nvidia():
     """(nome, VRAM GB) della GPU NVIDIA più grande, oppure None."""
+    if MAC:
+        return None  # i Mac non hanno schede NVIDIA (CUDA)
     try:
         r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"],
                            capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW)
@@ -117,7 +136,32 @@ def gpu_nvidia():
         return None
 
 
+def gpu_apple(ram=None):
+    """Mac con chip Apple: (nome, GB di memoria che la GPU può usare), oppure None.
+    La memoria è unificata: Metal lascia alla GPU circa 2/3 della RAM (3/4 oltre i 36 GB)."""
+    if not APPLE_SILICON:
+        return None
+    ram = ram if ram is not None else ram_gb()
+    return f"{nome_chip_mac() or 'Apple'} (GPU integrata)", ram * (0.75 if ram > 36 else 0.67)
+
+
+def banda_apple_gbs(chip: str) -> float:
+    """Velocità approssimata della memoria (GB/s) dei chip Apple: decide quanto scrive Ollama."""
+    c = chip.lower()
+    if "ultra" in c:
+        return 800
+    if "max" in c:
+        return 400
+    if "pro" in c:
+        return 200
+    if "m1" in c:
+        return 68
+    return 110  # M2, M3, M4... base
+
+
 def schede_video() -> str:
+    if MAC:
+        return nome_chip_mac() or "Mac"
     if os.name != "nt":
         return ""
     try:
@@ -130,6 +174,10 @@ def schede_video() -> str:
 
 
 def nome_cpu() -> str:
+    if MAC:
+        nome = nome_chip_mac()
+        if nome:
+            return nome
     if os.name == "nt":
         try:
             import winreg
@@ -155,33 +203,43 @@ SOGLIA_CONSIGLIO = 25  # minuti per 1 ora di lezione oltre i quali si consiglia 
 LIMITE_MINUTI = 45  # dopo la misura reale: oltre questo tempo si propone un modello più leggero
 
 
+# Mac con chip Apple: velocità della memoria, da cui dipende quanto scrive Ollama sulla GPU del chip
+BANDA_APPLE = banda_apple_gbs(nome_chip_mac()) if APPLE_SILICON else 0
+
+
 def valuta(m, ram, vram, thread, libero):
-    """Restituisce (adatto, velocità_testo, minuti_per_ora_di_lezione)."""
+    """Restituisce (adatto, velocità_testo, minuti_per_ora_di_lezione).
+    Sui Mac con chip Apple "vram" è la parte della RAM che la GPU può usare (memoria unificata)."""
     serve = m["gb"] + EXTRA_CONTESTO
     en = LINGUA == "en"
     if m["gb"] + 2 > libero:
         return False, "not enough disk space" if en else "spazio su disco insufficiente", None
     riserva = max(2.5, min(4.5, ram * 0.28))  # RAM da lasciare a Windows e ai programmi aperti
-    if serve > vram + max(ram - riserva, 0):
+    # memoria unificata (Mac Apple): la "VRAM" è già dentro la RAM, non si somma
+    memoria = max(ram - riserva, 0) if APPLE_SILICON else vram + max(ram - riserva, 0)
+    if serve > memoria:
         return False, "not enough RAM" if en else "RAM insufficiente", None
     su_gpu = min(1.0, vram / serve) if vram else 0.0
     # stima approssimata dei token al secondo (tarata su un Ryzen 5 / DDR4: ~5 token/s con 5 GB)
     gb_attivi = m["gb"] * m["attivi"] / m["totali"]
     cpu_tps = 22 / max(gb_attivi, 1) * min(1.0, thread / 12) ** 0.5
-    gpu_tps = 220 / max(gb_attivi, 1)
+    # GPU NVIDIA: ~220 GB/s utili; chip Apple: circa 2/3 della velocità della sua memoria
+    gpu_tps = (BANDA_APPLE * 0.65 if APPLE_SILICON else 220) / max(gb_attivi, 1)
     tps = 1 / ((1 - su_gpu) / cpu_tps + su_gpu / gpu_tps)
     minuti = stima_minuti(tps, tps * 10)  # la lettura è circa 10 volte più veloce della scrittura
+    scheda = ("the Apple chip's GPU" if en else "GPU del chip Apple") if APPLE_SILICON else \
+             ("the graphics card" if en else "scheda video")
     if en:
         if su_gpu >= 0.99:
-            vel = "fast (all on the graphics card)"
+            vel = f"fast (all on {scheda})"
         elif su_gpu > 0:
-            vel = f"{'medium' if minuti <= 25 else 'slow'} ({su_gpu:.0%} on the graphics card)"
+            vel = f"{'medium' if minuti <= 25 else 'slow'} ({su_gpu:.0%} on {scheda})"
         else:
             vel = "slow (processor only)" if minuti > 25 else "medium (processor only)"
     elif su_gpu >= 0.99:
-        vel = "veloce (tutto sulla scheda video)"
+        vel = f"veloce (tutto sulla {scheda})"
     elif su_gpu > 0:
-        vel = f"{'media' if minuti <= 25 else 'lenta'} ({su_gpu:.0%} sulla scheda video)"
+        vel = f"{'media' if minuti <= 25 else 'lenta'} ({su_gpu:.0%} sulla {scheda})"
     else:
         vel = "lenta (solo processore)" if minuti > 25 else "media (solo processore)"
     return True, vel, minuti
@@ -209,6 +267,8 @@ SCHEDE_RTX = [
 
 def scheda_consigliata(m):
     """(GB di VRAM, schede RTX) con cui il modello sta tutto sulla scheda video, oppure None."""
+    if MAC:
+        return None  # sui Mac non si montano schede NVIDIA
     serve = m["gb"] + EXTRA_CONTESTO
     return next(((gb, nomi) for gb, nomi in SCHEDE_RTX if gb >= serve), None)
 
@@ -268,6 +328,9 @@ def whisper_scaricato(nome) -> bool:
 
 def prepara_ollama():
     exe = trova_ollama()
+    if not exe and MAC:
+        raise SystemExit("Ollama non è installato. Scaricalo da https://ollama.com/download (versione per Mac), "
+                         "aprilo una volta e riprova.")
     if not exe:
         print("\nOllama non è installato: lo installo con winget...")
         subprocess.run(["winget", "install", "-e", "--id", "Ollama.Ollama",
@@ -399,6 +462,8 @@ WHISPER = [
 
 def consiglia_whisper(ram, vram, thread):
     """Restituisce [(modello, minuti per ora di audio, usa_gpu)] e il consigliato."""
+    if MAC:
+        vram = 0  # sul Mac Whisper (faster-whisper) usa sempre il processore: niente CUDA
     fattore = (12 / max(thread, 2)) ** 0.8
     righe = []
     for w in WHISPER:
@@ -452,12 +517,15 @@ def scegli_whisper(hw, auto) -> int:
 def analizza():
     print("Analizzo il PC...")
     ram, nv = ram_gb(), gpu_nvidia()
-    vram = nv[1] if nv else 0.0
+    apple = gpu_apple(ram)
+    vram = nv[1] if nv else (apple[1] if apple else 0.0)
     thread = os.cpu_count() or 4
     libero = spazio_libero_gb()
     print(f"  RAM:           {ram:.0f} GB")
     print(f"  Processore:    {nome_cpu()} ({thread} thread)")
-    if nv:
+    if apple:
+        print(f"  Scheda video:  {apple[0]} - memoria unificata: Ollama può usarne ~{vram:.0f} GB")
+    elif nv:
         print(f"  Scheda video:  {nv[0]} ({vram:.0f} GB VRAM) - verrà usata")
     else:
         sv = schede_video()

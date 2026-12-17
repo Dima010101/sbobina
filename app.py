@@ -883,13 +883,13 @@ class App:
 
     def apri_risultato(self):
         if self.ultimo_file and self.ultimo_file.exists():
-            os.startfile(self.ultimo_file)
+            motore.apri_file(self.ultimo_file)
 
     def apri_cartella_trascrizioni(self):
         """Apre la cartella dell'ultima trascrizione (ricordata anche dopo la chiusura dell'app)."""
         cartella = Path(self.cfg.get("cartella_trascrizioni") or ".")
         if self.cfg.get("cartella_trascrizioni") and cartella.is_dir():
-            os.startfile(cartella)
+            motore.apri_file(cartella)
         else:
             messagebox.showinfo("Cartella delle trascrizioni",
                                 "Non c'è ancora nessuna trascrizione.\n\nOgni trascrizione viene salvata nella "
@@ -898,7 +898,7 @@ class App:
 
     def apri_cartella(self):
         if self.ultimo_file:
-            os.startfile(self.ultimo_file.parent)
+            motore.apri_file(self.ultimo_file.parent)
 
     def chiudi(self):
         if self.lavoro and self.lavoro.is_alive():
@@ -910,16 +910,20 @@ class App:
 
 
 def main():
-    try:
-        from ctypes import windll
-        windll.shcore.SetProcessDpiAwareness(1)  # testo nitido su schermi ad alta risoluzione
-        # icona propria nella barra delle applicazioni (invece di quella di Python)
-        windll.shell32.SetCurrentProcessExplicitAppUserModelID("Sbobina.App")
-    except Exception:
-        pass
+    if sys.platform != "darwin":
+        try:
+            from ctypes import windll
+            windll.shcore.SetProcessDpiAwareness(1)  # testo nitido su schermi ad alta risoluzione
+            # icona propria nella barra delle applicazioni (invece di quella di Python)
+            windll.shell32.SetCurrentProcessExplicitAppUserModelID("Sbobina.App")
+        except Exception:
+            pass
     root = TkinterDnD.Tk() if DND else tk.Tk()
     try:
-        root.iconbitmap(default=str(CARTELLA / "risorse" / "icona.ico"))
+        if sys.platform == "darwin":
+            root.tk.call("tk", "scaling", 4 / 3)  # testi grandi come su Windows (96 punti per pollice)
+        else:
+            root.iconbitmap(default=str(CARTELLA / "risorse" / "icona.ico"))
         root.iconphoto(True, tk.PhotoImage(file=str(CARTELLA / "risorse" / "icona.png")))
     except tk.TclError:
         pass

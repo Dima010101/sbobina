@@ -32,6 +32,7 @@ import urllib.request
 from pathlib import Path
 
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0  # CREATE_NO_WINDOW
+MAC = sys.platform == "darwin"
 # se l'installazione ha creato la cartella "modelli", i modelli Whisper stanno lì
 # (per disinstallare Sbobina basta cancellarne la cartella)
 if (Path(__file__).resolve().parent / "modelli").is_dir():
@@ -174,8 +175,24 @@ def trova_ollama():
     exe = shutil.which("ollama")
     if exe:
         return exe
+    if MAC:
+        # app Ollama (in Applicazioni) oppure installazione con Homebrew
+        candidati = [Path(a) / "Ollama.app" / "Contents" / "Resources" / "ollama"
+                     for a in ("/Applications", Path.home() / "Applications")]
+        candidati += [Path("/opt/homebrew/bin/ollama"), Path("/usr/local/bin/ollama")]
+        return next((str(p) for p in candidati if p.exists()), None)
     p = Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe"
     return str(p) if p.exists() else None
+
+
+def apri_file(percorso) -> None:
+    """Apre un file o una cartella con il programma predefinito (Esplora file, Finder...)."""
+    if MAC:
+        subprocess.Popen(["open", str(percorso)])
+    elif os.name == "nt":
+        os.startfile(percorso)
+    else:
+        subprocess.Popen(["xdg-open", str(percorso)])
 
 
 class Errore(Exception):
@@ -264,6 +281,11 @@ def descrivi_gpu() -> str:
             return f"{nome} ({int(mb) / 1024:.0f} GB VRAM) - {cuda}"
     except Exception:
         pass
+    if MAC:
+        chip = nome_chip_mac()
+        if chip.startswith("Apple"):
+            return f"{chip} - Ollama usa la GPU del chip (Metal); Whisper usa il processore"
+        return f"{chip or 'Mac Intel'} - si usa il processore"
     if os.name == "nt":
         try:
             r = subprocess.run(
@@ -277,6 +299,15 @@ def descrivi_gpu() -> str:
         except Exception:
             pass
     return "Nessuna GPU NVIDIA: si usa la CPU"
+
+
+def nome_chip_mac() -> str:
+    """Mac: nome del processore, es. "Apple M2 Pro" o "Intel(R) Core(TM) i5...". Vuoto se non si legge."""
+    try:
+        return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True,
+                              text=True, timeout=5).stdout.strip()
+    except Exception:
+        return ""
 
 
 # --------------------------------------------------------------------------- #
@@ -625,7 +656,8 @@ def ollama_avvia_se_serve(rep: Reporter, host=OLLAMA_HOST) -> list:
             return ollama_modelli(host)
         except Errore:
             pass
-    raise Errore("Ollama non si avvia. Aprilo dal menu Start e riprova.")
+    raise Errore("Ollama non si avvia. Aprilo dalla cartella Applicazioni e riprova." if MAC
+                 else "Ollama non si avvia. Aprilo dal menu Start e riprova.")
 
 
 def ollama_uso_vram(modello: str, host=OLLAMA_HOST) -> str:
@@ -879,11 +911,12 @@ def appunti_offline(trascrizione, rep: Reporter, modello=OLLAMA_DEFAULT, argomen
 
 
 # --------------------------------------------------------------------------- #
-# 3. Esportazione in PDF (con Microsoft Edge, presente in ogni Windows 10/11)
+# 3. Esportazione in PDF (con Microsoft Edge, presente in ogni Windows 10/11;
+#    sul Mac con Google Chrome, se è installato)
 # --------------------------------------------------------------------------- #
 CSS_PDF = """
 @page { size: A4; margin: 18mm 16mm; }
-body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d1d1f; }
+body { font-family: "Segoe UI", Calibri, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d1d1f; }
 h1 { font-size: 20pt; color: #1a4f8b; border-bottom: 2px solid #1a4f8b; padding-bottom: 4px; margin-top: 18px; }
 h2 { font-size: 14.5pt; color: #1a4f8b; margin-top: 18px; border-bottom: 1px solid #c9d6e6; padding-bottom: 2px; }
 h3 { font-size: 12pt; color: #24364d; margin: 14px 0 4px; }
@@ -891,7 +924,7 @@ h4 { font-size: 11pt; margin: 10px 0 2px; }
 ul, ol { margin: 4px 0 6px 0; padding-left: 20px; }
 li { margin: 2px 0; }
 strong { color: #111; }
-code { font-family: Consolas, monospace; background: #f1f3f5; padding: 0 3px; border-radius: 3px; }
+code { font-family: Consolas, Menlo, monospace; background: #f1f3f5; padding: 0 3px; border-radius: 3px; }
 blockquote { border-left: 3px solid #c9d6e6; margin: 6px 0; padding: 2px 10px; color: #444; }
 hr { border: none; border-top: 1px solid #ccc; margin: 16px 0; }
 em { color: #555; }
@@ -901,6 +934,12 @@ li { page-break-inside: avoid; }
 
 
 def trova_browser_pdf():
+    if MAC:
+        nomi = ("Google Chrome.app/Contents/MacOS/Google Chrome", "Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                "Chromium.app/Contents/MacOS/Chromium", "Brave Browser.app/Contents/MacOS/Brave Browser")
+        candidati = [os.path.join(a, n) for n in nomi
+                     for a in ("/Applications", os.path.expanduser("~/Applications"))]
+        return next((c for c in candidati if os.path.isfile(c)), None)
     candidati = [
         os.path.join(os.environ.get(v, ""), *p)
         for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")
@@ -920,6 +959,9 @@ def esporta_pdf(md_path, rep: Reporter = None) -> Path:
     out_pdf = md_path.with_suffix(".pdf")
     browser = trova_browser_pdf()
     if not browser:
+        if MAC:
+            raise Errore("Per creare il PDF sul Mac serve Google Chrome (gratuito, da google.com/chrome): "
+                         "installalo e riprova.")
         raise Errore("Per creare il PDF serve Microsoft Edge o Google Chrome.")
     corpo = markdown.markdown(formule_leggibili(md_path.read_text(encoding="utf-8")),
                               extensions=["extra", "sane_lists"], output_format="html5")

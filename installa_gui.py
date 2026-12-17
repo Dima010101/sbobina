@@ -47,7 +47,7 @@ if not _whisper_gia_nel_pc():
 
 import scegli_modello as sm  # importa anche motore (che imposta la cartella dei modelli)
 import motore
-from motore import stima_minuti, trova_ollama
+from motore import MAC, stima_minuti, trova_ollama
 
 SOLO_APPUNTI = "--appunti" in sys.argv
 
@@ -93,6 +93,18 @@ GRIGIO = "#666"
 VERDE = "#1f8a4c"
 NESSUNO, ATTUALE = "__nessuno__", "__attuale__"
 URL_OLLAMA = "https://ollama.com/download/OllamaSetup.exe"
+URL_OLLAMA_MAC = "https://ollama.com/download/Ollama-darwin.zip"  # contiene Ollama.app
+
+
+def python_finestra() -> Path:
+    """Il Python privato con cui aprire le finestre di Sbobina (pythonw su Windows: niente console)."""
+    if MAC:
+        py = CARTELLA / ".venv" / "bin" / "python"
+        return py if py.exists() else Path(sys.executable)
+    pyw = CARTELLA / ".venv" / "Scripts" / "pythonw.exe"
+    if not pyw.exists():
+        pyw = Path(sys.executable).with_name("pythonw.exe")
+    return pyw
 
 
 def dimensione(cartella: Path) -> int:
@@ -318,8 +330,10 @@ class Procedura:
 
     def _analizza(self):
         ram, nv = sm.ram_gb(), sm.gpu_nvidia()
+        apple = sm.gpu_apple(ram)  # Mac con chip Apple: la GPU usa parte della RAM (memoria unificata)
         hw = {
-            "ram": ram, "nv": nv, "vram": nv[1] if nv else 0.0, "thread": os.cpu_count() or 4,
+            "ram": ram, "nv": nv, "apple": apple, "thread": os.cpu_count() or 4,
+            "vram": nv[1] if nv else (apple[1] if apple else 0.0),
             "libero": sm.spazio_libero_gb(), "cpu": sm.nome_cpu(),
             "schede": "" if nv else sm.schede_video(),
             "whisper_ok": {w["nome"] for w in sm.WHISPER if sm.whisper_scaricato(w["nome"])},
@@ -335,7 +349,13 @@ class Procedura:
                             "Here is what I found. I will recommend the models based on this."))
         g = ttk.Frame(self.corpo)
         g.pack(fill="x", pady=4)
-        if h["nv"]:
+        if h.get("apple"):
+            video = (motore.nome_chip_mac() + " - "
+                     + T(f"memoria unificata: per gli appunti la GPU del chip può usarne ~{h['vram']:.0f} GB",
+                         f"unified memory: for the notes the chip's GPU can use ~{h['vram']:.0f} GB"))
+        elif MAC:
+            video = T("Mac Intel: si usa il processore", "Intel Mac: the processor is used")
+        elif h["nv"]:
             video = f"{h['nv'][0]} ({h['vram']:.0f} GB) - " + T("verrà usata per andare più veloce",
                                                                  "it will be used to go faster")
         else:
@@ -563,9 +583,14 @@ class Procedura:
         elif modello != NESSUNO:
             riepilogo["appunti"] = self._installa_appunti(modello)
         if not SOLO_APPUNTI:
-            self.stato(T("Creo il collegamento sul desktop...", "Creating the desktop shortcut..."))
-            self._collegamento()
-            self._fatto(T("Collegamento 'Sbobina' creato sul desktop", "'Sbobina' shortcut created on the desktop"))
+            if MAC:
+                self.stato(T("Creo l'app Sbobina sulla Scrivania...", "Creating the Sbobina app on the Desktop..."))
+                self._collegamento()
+                self._fatto(T("App 'Sbobina' creata sulla Scrivania", "'Sbobina' app created on the Desktop"))
+            else:
+                self.stato(T("Creo il collegamento sul desktop...", "Creating the desktop shortcut..."))
+                self._collegamento()
+                self._fatto(T("Collegamento 'Sbobina' creato sul desktop", "'Sbobina' shortcut created on the desktop"))
         self.stato(T("Fatto!", "Done!"), 1.0)
         self.q.put(("finito", riepilogo))
 
@@ -605,10 +630,47 @@ class Procedura:
         self._fatto(T(f"Modello di trascrizione {nome} scaricato", f"Transcription model {nome} downloaded"))
 
     # --- Ollama e modello per gli appunti -------------------------------------------
+    def _installa_ollama_mac(self):
+        """Mac: scarica Ollama.app e la mette in Applicazioni (o in ~/Applicazioni se non si può)."""
+        dest = Path(tempfile.gettempdir()) / "Ollama-darwin.zip"
+        self.stato(T("Scarico Ollama...", "Downloading Ollama..."), 0)
+        try:
+            with urllib.request.urlopen(URL_OLLAMA_MAC, timeout=60) as r, open(dest, "wb") as f:
+                tot, fatto = int(r.headers.get("Content-Length") or 0), 0
+                while blocco := r.read(1 << 20):
+                    f.write(blocco)
+                    fatto += len(blocco)
+                    if tot:
+                        self.stato(T(f"Scarico Ollama: {fatto / 1e6:.0f} di {tot / 1e6:.0f} MB",
+                                     f"Downloading Ollama: {fatto / 1e6:.0f} of {tot / 1e6:.0f} MB"), fatto / tot)
+            self.stato(T("Installo Ollama...", "Installing Ollama..."))
+            for app in (Path("/Applications"), Path.home() / "Applications"):
+                try:
+                    app.mkdir(exist_ok=True)
+                    # ditto conserva permessi e firma dell'app (unzip di Python no)
+                    if subprocess.run(["ditto", "-x", "-k", str(dest), str(app)]).returncode == 0 \
+                            and (app / "Ollama.app").exists():
+                        break
+                except OSError as e:
+                    print("Ollama non copiato in", app, e, flush=True)
+        except Exception as e:
+            print("Download di Ollama non riuscito:", e, flush=True)
+        finally:
+            dest.unlink(missing_ok=True)
+
     def _prepara_ollama(self):
         exe = trova_ollama()
         if exe:
             self._fatto(T("Ollama: già installato", "Ollama: already installed"))
+        elif MAC:
+            self._installa_ollama_mac()
+            exe = trova_ollama()
+            if not exe:
+                raise RuntimeError(T("Installazione di Ollama non riuscita. Scaricalo da https://ollama.com/download "
+                                     "(versione per Mac), aprilo una volta e poi rilancia l'installazione.",
+                                     "Ollama could not be installed. Download it from https://ollama.com/download "
+                                     "(Mac version), open it once and then run the setup again."))
+            self._fatto(T("Ollama installato", "Ollama installed"))
         else:
             dest = Path(tempfile.gettempdir()) / "OllamaSetup.exe"
             self.stato(T("Scarico Ollama...", "Downloading Ollama..."), 0)
@@ -648,7 +710,11 @@ class Procedura:
                 if sm.ollama_attivo():
                     break
             else:
-                raise RuntimeError(T("Ollama non si avvia. Riavvia il PC e rilancia l'installazione.",
+                raise RuntimeError(T("Ollama non si avvia. Aprilo dalla cartella Applicazioni e rilancia "
+                                     "l'installazione." if MAC else
+                                     "Ollama non si avvia. Riavvia il PC e rilancia l'installazione.",
+                                     "Ollama does not start. Open it from the Applications folder and run the "
+                                     "setup again." if MAC else
                                      "Ollama does not start. Restart the PC and run the setup again."))
         return exe
 
@@ -738,6 +804,10 @@ class Procedura:
 
     # --- collegamento ------------------------------------------------------------------
     def _collegamento(self):
+        if MAC:
+            self._collegamento_mac()
+            return
+
         def q(p):
             return "'" + str(p).replace("'", "''") + "'"
         pyw = CARTELLA / ".venv" / "Scripts" / "pythonw.exe"
@@ -756,6 +826,35 @@ class Procedura:
                            capture_output=True, text=True, creationflags=sm.NO_WINDOW)
         if r.returncode != 0:
             print("Collegamento non creato:", r.stderr, flush=True)
+
+    def _collegamento_mac(self):
+        """Mac: crea sulla Scrivania una piccola app "Sbobina.app" che apre Sbobina con il Python privato.
+        Creata qui (non scaricata), il Mac la apre senza gli avvisi di Gatekeeper."""
+        import plistlib
+        import shlex
+
+        app = Path.home() / "Desktop" / "Sbobina.app"
+        try:
+            (app / "Contents" / "MacOS").mkdir(parents=True, exist_ok=True)
+            (app / "Contents" / "Resources").mkdir(parents=True, exist_ok=True)
+            avvio = app / "Contents" / "MacOS" / "Sbobina"
+            avvio.write_text("#!/bin/bash\n"
+                             f"cd {shlex.quote(str(CARTELLA))} || exit 1\n"
+                             f"exec {shlex.quote(str(python_finestra()))} app.py \"$@\" >> app.log 2>&1\n", encoding="utf-8")
+            avvio.chmod(0o755)
+            icona = CARTELLA / "risorse" / "icona.png"
+            if icona.exists():  # sips (incluso nel Mac) converte l'icona PNG nel formato delle app
+                subprocess.run(["sips", "-s", "format", "icns", str(icona), "--out",
+                                str(app / "Contents" / "Resources" / "icona.icns")], capture_output=True)
+            with open(app / "Contents" / "Info.plist", "wb") as f:
+                plistlib.dump({"CFBundleName": "Sbobina", "CFBundleDisplayName": "Sbobina",
+                               "CFBundleIdentifier": "io.github.dima010101.sbobina",
+                               "CFBundleExecutable": "Sbobina", "CFBundleIconFile": "icona",
+                               "CFBundlePackageType": "APPL", "CFBundleVersion": "1.0",
+                               "LSMinimumSystemVersion": "11.0", "NSHighResolutionCapable": True}, f)
+            subprocess.run(["touch", str(app)])  # il Finder aggiorna l'icona
+        except Exception as e:
+            print("Collegamento non creato:", e, flush=True)
 
     # ------------------------------------------------------------------ 5. fine
     def pagina_fine(self, riepilogo):
@@ -782,7 +881,8 @@ class Procedura:
                                      "✖  Offline notes: not installed (you can add them later from the app, "
                                      "with the 'Scegli / installa modello...' button)"))
         if not SOLO_APPUNTI:
-            self.testo(self.corpo, T("✔  Collegamento 'Sbobina' sul desktop", "✔  'Sbobina' shortcut on the desktop"))
+            self.testo(self.corpo, T("✔  App 'Sbobina' sulla Scrivania", "✔  'Sbobina' app on the Desktop") if MAC
+                       else T("✔  Collegamento 'Sbobina' sul desktop", "✔  'Sbobina' shortcut on the desktop"))
             if EN:
                 self.testo(self.corpo, "ℹ  The Sbobina app itself is in Italian for now; transcription is set "
                                        "for Italian lectures.", foreground=GRIGIO)
@@ -793,26 +893,30 @@ class Procedura:
 
     def chiudi(self):
         if not SOLO_APPUNTI and self.v_apri.get():
-            pyw = CARTELLA / ".venv" / "Scripts" / "pythonw.exe"
-            if not pyw.exists():
-                pyw = Path(sys.executable).with_name("pythonw.exe")
-            subprocess.Popen([str(pyw), str(CARTELLA / "app.py")], cwd=str(CARTELLA))
+            subprocess.Popen([str(python_finestra()), str(CARTELLA / "app.py")], cwd=str(CARTELLA))
         self.root.destroy()
 
 
 def main():
-    try:
-        from ctypes import windll
-        windll.shcore.SetProcessDpiAwareness(1)
-        windll.shell32.SetCurrentProcessExplicitAppUserModelID("Sbobina.Installazione")
-    except Exception:
-        pass
+    if sys.platform != "darwin":
+        try:
+            from ctypes import windll
+            windll.shcore.SetProcessDpiAwareness(1)
+            windll.shell32.SetCurrentProcessExplicitAppUserModelID("Sbobina.Installazione")
+        except Exception:
+            pass
     root = tk.Tk()
     try:
-        root.iconbitmap(default=str(CARTELLA / "risorse" / "icona.ico"))
+        if sys.platform == "darwin":
+            root.tk.call("tk", "scaling", 4 / 3)  # testi grandi come su Windows (96 punti per pollice)
+            root.iconphoto(True, tk.PhotoImage(file=str(CARTELLA / "risorse" / "icona.png")))
+        else:
+            root.iconbitmap(default=str(CARTELLA / "risorse" / "icona.ico"))
     except tk.TclError:
         pass
     Procedura(root)
+    if sys.platform == "darwin":  # aperta dal Terminale: portala davanti
+        root.after(300, lambda: (root.lift(), root.focus_force()))
     root.mainloop()
 
 
