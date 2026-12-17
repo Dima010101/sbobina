@@ -25,8 +25,8 @@ in **PDF** o **Markdown**.
   fino a diritto, economia e materie umanistiche. Così scegli il modello giusto per quello che studi
   (vedi [Quale modello per quale materia](#quale-modello-per-quale-materia)).
 - ⏱️ **Misurato su lezioni vere**: con una scheda video da 4 GB (GTX 1650) un'ora di lezione si trascrive
-  in **4-5 minuti**; con il solo processore in circa **12 minuti**. Gli appunti di un'ora con il solo processore
-  richiedono circa **22 minuti**. Tutte le misure sono in [Misure reali](#misure-reali).
+  in circa **5 minuti**; con il solo processore in circa **12 minuti**. Gli appunti di un'ora con il solo processore
+  richiedono circa **22 minuti**; formule da ricontrollare. Tutte le misure sono in [Misure reali](#misure-reali).
 - 💻 Funziona anche su un PC con 16 GB di RAM e senza scheda video.
 
 ## Come funziona
@@ -166,30 +166,40 @@ con registrazioni vere di lezioni universitarie fatte con il telefono.
 
 ### Registrazioni dal telefono (qualità Media, con la scheda video)
 
-| Registrazione | Durata | Tempo di trascrizione | Parole | "È una lezione?" |
-|---|---|---|---|---|
-| Lezione di Fisica 2 | 1 h 30 | 7 min | - | sì |
-| Lezione di Segnali | 2 h 20 | 9 min | - | sì |
-| Lezione 4 | 1 h 24 | 6 min | - | sì |
-| Lezione 5 | 2 h 00 | 8 min | 8.385 | sì |
-| Lezione 6 | 1 h 16 | 6 min | 5.441 | sì |
-| Lezione 7 | 1 h 57 | 10 min | 10.776 | sì |
-| Lezione 8 | 1 h 34 | 9 min | 9.945 | sì |
-| Lezione 11 | 1 h 06 | 6 min | - | sì |
-| Lezione 12 | 1 h 55 | 15 min* | 9.869 | sì |
-| Lezione 14 | 1 h 17 | 7 min | - | sì |
-| Lezione di 55 minuti | 55 min | 4,5 min | - | - |
-| Conversazione privata | 56 min | 6 min | 5.013 | **no** (corretto) |
-| Nota vocale di 22 secondi | 22 s | - | - | troppo corta (corretto) |
+20 registrazioni vere: **13 lezioni** (circa 20 ore in tutto) e 7 registrazioni che non sono lezioni,
+per vedere se l'app se ne accorge. I nomi sono generici e qui non c'è nessuna frase delle registrazioni.
 
-\* PC usato per altro durante la prova.
+| Registrazione | Argomento | Durata | Tempo di trascrizione | Minuti per ora di audio | Parole | "È una lezione?" |
+|---|---|---|---|---|---|---|
+| Lezione 1 | Fisica: campo elettrico, teorema di Gauss | 1 h 30 | 7,0 min | 4,7 | 6.422 | sì |
+| Lezione 2 | Teoria dell'informazione: entropia e codifica | 2 h 20 | 9,0 min | 3,9 | 9.104 | sì |
+| Lezione 3 | Elettrotecnica: sovrapposizione degli effetti | 1 h 25 | 6,2 min | 4,4 | 5.526 | sì |
+| Lezione 4 | Fisica: densità di carica | 2 h 00 | 8,3 min | 4,1 | 8.385 | sì |
+| Lezione 5 | Elettrotecnica: reti di resistenze | 1 h 16 | 5,7 min | 4,5 | 5.441 | sì |
+| Lezione 6 | Teoria dell'informazione: codifica e compressione | 1 h 57 | 10,4 min | 5,3 | 10.776 | sì |
+| Lezione 7 | Programmazione | 1 h 34 | 9,2 min | 5,8 | 9.945 | sì |
+| Lezione 8 | Matematica: modelli di popolazione e stabilità | 2 h 15 | 16,5 min* | 7,3* | 13.435 | sì |
+| Lezione 9 | Segnali: autocorrelazione | 55 min | 4,5 min | 4,9 | 5.273 | sì |
+| Lezione 10 | Segnali: campionamento | 1 h 06 | 6,4 min | 5,8 | 7.180 | sì |
+| Lezione 11 | Elettronica: raddrizzatori e demodulazione AM | 1 h 55 | 14,7 min* | 7,7* | 9.869 | sì |
+| Lezione 12 | Informatica: applicazioni web | 1 h 17 | 7,4 min | 5,8 | 9.421 | sì |
+| Lezione 13 | Laboratorio di segnali: modulazione | 54 min | - | - | 5.896 | prova fatta prima del controllo |
+| Conversazione privata | - | 56 min | 5,6 min | 6,0 | 5.013 | **no** (corretto) |
+| Conversazione privata breve | - | 1 min 10 | 15 s | - | 141 | **no** (corretto) |
+| Conversazione in italiano e spagnolo | - | 1 h 35 | - | - | 1.057 | prova fatta prima del controllo |
+| 5 note vocali | - | da 3 a 51 s | da 5 a 12 s | - | da 12 a 127 | troppo corte per capirlo (corretto) |
 
-- In media **4-5 minuti per ogni ora di audio**. Il controllo "è una lezione?" richiede circa 40 secondi.
+\* Durante queste due prove il PC era usato per giocare: tempi più lunghi, e anche il controllo
+"è una lezione?" ha richiesto 3-7 minuti invece di 40 secondi.
+
+- In media **circa 5 minuti per ogni ora di audio** (da 3,9 a 5,8). Il controllo "è una lezione?" richiede 30-45 secondi.
+- Le lezioni danno da circa 3.900 a 7.300 parole per ora. La conversazione in italiano e spagnolo ne ha date
+  circa 700: Whisper è impostato sull'italiano, quindi l'audio in altre lingue viene trascritto male.
 - Nessuna frase inventata trovata nelle trascrizioni.
 - Un ciclo di revisione con un modello Ministral ha lasciato il testo uguale al 99% e ha **raddoppiato i tempi**:
   per la trascrizione conviene di più scrivere la materia e i termini difficili.
 
-### Qualità e rumore (10 minuti della lezione di Fisica 2)
+### Qualità e rumore (10 minuti della Lezione 1, Fisica)
 
 *"Parole diverse" = quante parole cambiano rispetto alla trascrizione di riferimento (qualità Media).
 Non è un vero tasso di errore, ma mostra quanto il risultato si allontana.*
@@ -210,9 +220,26 @@ Non è un vero tasso di errore, ma mostra quanto il risultato si allontana.*
 
 ### Appunti offline
 
-- **Solo processore** (Ryzen 5 5600H), modello Ministral: circa **22 minuti** per gli appunti di 1 ora di lezione.
-- Con la scheda video i tempi scendono in base a quanta parte del modello entra nella sua memoria
+Appunti creati da Sbobina con un **modello Ministral** di circa 6 GB (metà nella scheda video da 4 GB, metà
+nella RAM), partendo dalle trascrizioni qui sopra. Ogni file di appunti è stato riletto e confrontato con la
+sua trascrizione.
+
+| Registrazione | Trascrizione | Appunti | Argomenti | Formule e numeri | Problemi trovati |
+|---|---|---|---|---|---|
+| Lezione 1 (Fisica, 1 h 30) | 6.422 parole | 1.602 parole, 4 parti | tutti presenti, nell'ordine giusto | 3 formule giuste, **5 sbagliate** (manca ε₀, a volte anche r o r²) | qualche frase vaga |
+| Lezione 13 (Laboratorio di segnali, 54 min) | 5.896 parole | 1.541 parole, 3 parti | tutti presenti, con le domande d'esame annunciate | frequenze giuste (500 Hz, 10 kHz, picchi a 9,5 e 10,5 kHz) | un passaggio capovolto sulla demodulazione, ripetizioni tra le parti, parole sbagliate copiate dalla trascrizione |
+| Conversazione in italiano e spagnolo | 1.057 parole | 866 parole, 1 parte | - | - | ha **inventato una "lezione di traduzione"**: da qui è nato il controllo "è una lezione?" |
+
+- Gli appunti sono circa **un quarto della trascrizione**, seguono l'ordine della lezione e hanno sommario,
+  concetti chiave e possibili domande d'esame.
+- Il punto debole sono le **formule**. Nella lezione di Fisica la trascrizione aveva già scritto "x con 0" al posto
+  di "epsilon zero", e il modello ha tolto ε₀ dalle formule. Scrivere i termini difficili (es. "epsilon zero")
+  nel campo *Materia e termini difficili* aiuta, ma le formule vanno **sempre ricontrollate** sul libro o sulle slide.
+- Gli appunti fatti da una trascrizione rivista sono risultati quasi uguali (1.128 contro 1.121 parole).
+- Tempi: con il **solo processore** (Ryzen 5 5600H) circa **22 minuti** per gli appunti di 1 ora di lezione.
+  Con la scheda video i tempi scendono in base a quanta parte del modello entra nella sua memoria
   (vedi la tabella dei modelli consigliati).
+- Queste prove usano solo il modello Ministral: gli altri modelli dell'elenco non sono ancora stati misurati qui.
 
 ## Aggiornare
 

@@ -24,8 +24,8 @@ organised notes (summary, notes by topic, key concepts, possible exam questions)
   and the humanities. So you pick the right model for what you study
   (see [Which model for which subject](#which-model-for-which-subject)).
 - ⏱️ **Measured on real lectures**: with a 4 GB graphics card (GTX 1650) one hour of lecture is transcribed
-  in **4-5 minutes**; with the processor only in about **12 minutes**. Notes for one hour with the processor
-  only take about **22 minutes**. All the numbers are in [Real measurements](#real-measurements).
+  in about **5 minutes**; with the processor only in about **12 minutes**. Notes for one hour with the processor
+  only take about **22 minutes**; formulas need checking. All the numbers are in [Real measurements](#real-measurements).
 - 💻 It also runs on a PC with 16 GB of RAM and no graphics card.
 
 > **Language:** the setup is available in **English and Italian**. The app itself and the transcription
@@ -160,30 +160,40 @@ using real university lectures recorded with a phone (in Italian).
 
 ### Phone recordings (Medium quality, with the graphics card)
 
-| Recording | Length | Transcription time | Words | "Is it a lecture?" |
-|---|---|---|---|---|
-| Physics 2 lecture | 1 h 30 | 7 min | - | yes |
-| Signals lecture | 2 h 20 | 9 min | - | yes |
-| Lecture 4 | 1 h 24 | 6 min | - | yes |
-| Lecture 5 | 2 h 00 | 8 min | 8,385 | yes |
-| Lecture 6 | 1 h 16 | 6 min | 5,441 | yes |
-| Lecture 7 | 1 h 57 | 10 min | 10,776 | yes |
-| Lecture 8 | 1 h 34 | 9 min | 9,945 | yes |
-| Lecture 11 | 1 h 06 | 6 min | - | yes |
-| Lecture 12 | 1 h 55 | 15 min* | 9,869 | yes |
-| Lecture 14 | 1 h 17 | 7 min | - | yes |
-| 55-minute lecture | 55 min | 4.5 min | - | - |
-| Private conversation | 56 min | 6 min | 5,013 | **no** (correct) |
-| 22-second voice note | 22 s | - | - | too short (correct) |
+20 real recordings: **13 lectures** (about 20 hours in total) and 7 recordings that are not lectures,
+to see whether the app notices. Names are generic and no sentence from the recordings is shown here.
 
-\* The PC was being used for something else during this test.
+| Recording | Topic | Length | Transcription time | Minutes per hour of audio | Words | "Is it a lecture?" |
+|---|---|---|---|---|---|---|
+| Lecture 1 | Physics: electric field, Gauss's law | 1 h 30 | 7.0 min | 4.7 | 6,422 | yes |
+| Lecture 2 | Information theory: entropy and coding | 2 h 20 | 9.0 min | 3.9 | 9,104 | yes |
+| Lecture 3 | Circuit theory: superposition | 1 h 25 | 6.2 min | 4.4 | 5,526 | yes |
+| Lecture 4 | Physics: charge density | 2 h 00 | 8.3 min | 4.1 | 8,385 | yes |
+| Lecture 5 | Circuit theory: resistor networks | 1 h 16 | 5.7 min | 4.5 | 5,441 | yes |
+| Lecture 6 | Information theory: coding and compression | 1 h 57 | 10.4 min | 5.3 | 10,776 | yes |
+| Lecture 7 | Programming | 1 h 34 | 9.2 min | 5.8 | 9,945 | yes |
+| Lecture 8 | Maths: population models and stability | 2 h 15 | 16.5 min* | 7.3* | 13,435 | yes |
+| Lecture 9 | Signals: autocorrelation | 55 min | 4.5 min | 4.9 | 5,273 | yes |
+| Lecture 10 | Signals: sampling | 1 h 06 | 6.4 min | 5.8 | 7,180 | yes |
+| Lecture 11 | Electronics: rectifiers and AM demodulation | 1 h 55 | 14.7 min* | 7.7* | 9,869 | yes |
+| Lecture 12 | Computer science: web applications | 1 h 17 | 7.4 min | 5.8 | 9,421 | yes |
+| Lecture 13 | Signals lab: modulation | 54 min | - | - | 5,896 | tested before the check existed |
+| Private conversation | - | 56 min | 5.6 min | 6.0 | 5,013 | **no** (correct) |
+| Short private conversation | - | 1 min 10 | 15 s | - | 141 | **no** (correct) |
+| Conversation in Italian and Spanish | - | 1 h 35 | - | - | 1,057 | tested before the check existed |
+| 5 voice notes | - | 3 to 51 s | 5 to 12 s | - | 12 to 127 | too short to tell (correct) |
 
-- On average **4-5 minutes per hour of audio**. The "is it a lecture?" check takes about 40 seconds.
+\* The PC was being used for gaming during these two tests: longer times, and the "is it a lecture?"
+check also took 3-7 minutes instead of 40 seconds.
+
+- On average **about 5 minutes per hour of audio** (3.9 to 5.8). The "is it a lecture?" check takes 30-45 seconds.
+- Lectures give about 3,900 to 7,300 words per hour. The Italian and Spanish conversation gave about 700:
+  Whisper is set to Italian, so audio in other languages is transcribed poorly.
 - No invented sentences found in the transcriptions.
 - One revision cycle with a Ministral model left the text 99% unchanged and **doubled the time**:
   writing the subject and difficult terms helps the transcription more.
 
-### Quality and noise (10 minutes of the Physics 2 lecture)
+### Quality and noise (10 minutes of Lecture 1, Physics)
 
 *"Different words" = how many words change compared with the reference transcription (Medium quality).
 It is not a true error rate, but it shows how far the result drifts.*
@@ -204,9 +214,25 @@ It is not a true error rate, but it shows how far the result drifts.*
 
 ### Offline notes
 
-- **Processor only** (Ryzen 5 5600H), Ministral model: about **22 minutes** for the notes of 1 hour of lecture.
-- With a graphics card, the time drops depending on how much of the model fits in its memory
+Notes made by Sbobina with a **Ministral model** of about 6 GB (half in the 4 GB graphics card, half in RAM),
+starting from the transcriptions above. Each notes file was reread and compared with its transcription.
+
+| Recording | Transcription | Notes | Topics | Formulas and numbers | Problems found |
+|---|---|---|---|---|---|
+| Lecture 1 (Physics, 1 h 30) | 6,422 words | 1,602 words, 4 parts | all present, in the right order | 3 formulas right, **5 wrong** (ε₀ missing, sometimes r or r² too) | a few vague sentences |
+| Lecture 13 (Signals lab, 54 min) | 5,896 words | 1,541 words, 3 parts | all present, with the announced exam questions | frequencies right (500 Hz, 10 kHz, peaks at 9.5 and 10.5 kHz) | one point about demodulation turned upside down, repetition between parts, wrong words copied from the transcription |
+| Conversation in Italian and Spanish | 1,057 words | 866 words, 1 part | - | - | it **invented a "translation lecture"**: this is why the "is it a lecture?" check was added |
+
+- The notes are about **a quarter of the transcription**, follow the order of the lecture and include a summary,
+  key concepts and possible exam questions.
+- The weak point is **formulas**. In the Physics lecture the transcription had already written "x con 0" instead
+  of "epsilon zero", and the model dropped ε₀ from the formulas. Writing difficult terms (e.g. "epsilon zero")
+  in the *Materia e termini difficili* field helps, but formulas must **always be checked** against the book or slides.
+- Notes made from a revised transcription turned out almost identical (1,128 vs 1,121 words).
+- Time: with the **processor only** (Ryzen 5 5600H) about **22 minutes** for the notes of 1 hour of lecture.
+  With a graphics card the time drops depending on how much of the model fits in its memory
   (see the recommended models table).
+- These tests use only the Ministral model: the other models in the list have not been measured here yet.
 
 ## Updating
 
