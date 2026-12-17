@@ -19,6 +19,10 @@ organised notes (summary, notes by topic, key concepts, possible exam questions)
 - 🖥️ **Picks the models for your PC**: the setup checks RAM, graphics card (and its memory), processor and
   free space, offers **only the models your PC can run** and recommends which one to download.
   If your PC can afford a more accurate (but slower) model, it points it out.
+- 🎓 **Helps you choose by subject too**: for each model the setup shows its **strengths** and **limits**
+  by type of course, from **medicine** and biology to **engineering**, maths and physics, to law, economics
+  and the humanities. So you pick the right model for what you study
+  (see [Which model for which subject](#which-model-for-which-subject)).
 - ⏱️ **Measured on real lectures**: with a 4 GB graphics card (GTX 1650) one hour of lecture is transcribed
   in **4-5 minutes**; with the processor only in about **12 minutes**. Notes for one hour with the processor
   only take about **22 minutes**. All the numbers are in [Real measurements](#real-measurements).
@@ -120,6 +124,26 @@ the graphics card has**, more than its series: an RTX 3090 (24 GB) runs bigger m
 
 Models in the list: **Gemma 4** (31b, 26b, 12b, e4b, e2b), **Ministral 3** (14b, 8b, 3b; by Mistral AI,
 writes good Italian, needs Ollama 0.13.1 or newer), **Qwen 3.8** (27b) and Gemma 3 (4b).
+
+### Which model for which subject
+
+Not every model does equally well in every course: some are better with formulas and calculation steps,
+others write smoother notes for discursive subjects. The setup (and the **ℹ Modelli: punti forti e limiti**
+button in the app) shows this information next to each model.
+
+| Course | Best models (if your PC can run them) | On less powerful PCs |
+|---|---|---|
+| **Medicine**, biology, health professions | gemma4:31b, gemma4:26b, ministral-3:14b, gemma4:12b | ministral-3:8b (check rare terms) |
+| **Engineering**, maths, physics, chemistry, statistics | gemma4:31b, qwen3.8:27b | gemma4:12b (sometimes gets long formulas and calculations wrong) |
+| Law, economics, psychology | gemma4:26b, ministral-3:14b, gemma4:12b | ministral-3:8b, gemma4:e4b |
+| Literature, history, philosophy and the humanities | gemma4:26b, ministral-3:14b | ministral-3:8b, gemma4:e4b |
+
+The smallest models (gemma4:e2b, ministral-3:3b, gemma3:4b) only write general summaries of discursive
+subjects: fine if your PC allows nothing else, but always reread the notes.
+
+The **transcription** adapts to the subject too: in the *Materia e termini difficili* (*subject and difficult
+terms*) field, write the course and its technical words (e.g. "Pharmacology: beta blockers, ACE inhibitors,
+warfarin" or "Electrical engineering: impedance, phasors, transformer") and Whisper recognises them better.
 
 ### For transcription
 

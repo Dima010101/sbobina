@@ -20,6 +20,10 @@ in **PDF** o **Markdown**.
 - 🖥️ **Sceglie i modelli in base al tuo PC**: l'installer guarda RAM, scheda video (e la sua memoria),
   processore e spazio libero, ti propone **solo i modelli che il PC regge** e ti consiglia quale scaricare.
   Se il PC può permettersi un modello più accurato (ma più lento), te lo segnala.
+- 🎓 **Ti aiuta a scegliere anche in base alla materia**: per ogni modello l'installer mostra i
+  **punti forti** e i **limiti** per tipo di corso, da **medicina** e biologia a **ingegneria**, matematica e fisica,
+  fino a diritto, economia e materie umanistiche. Così scegli il modello giusto per quello che studi
+  (vedi [Quale modello per quale materia](#quale-modello-per-quale-materia)).
 - ⏱️ **Misurato su lezioni vere**: con una scheda video da 4 GB (GTX 1650) un'ora di lezione si trascrive
   in **4-5 minuti**; con il solo processore in circa **12 minuti**. Gli appunti di un'ora con il solo processore
   richiedono circa **22 minuti**. Tutte le misure sono in [Misure reali](#misure-reali).
@@ -126,6 +130,26 @@ a parità di memoria.
 
 Modelli nell'elenco: **Gemma 4** (31b, 26b, 12b, e4b, e2b), **Ministral 3** (14b, 8b, 3b; di Mistral AI,
 scrive un buon italiano, richiede Ollama 0.13.1 o più recente), **Qwen 3.8** (27b) e Gemma 3 (4b).
+
+### Quale modello per quale materia
+
+Non tutti i modelli rendono allo stesso modo in ogni corso: alcuni sono più bravi con formule e passaggi
+di calcolo, altri scrivono appunti più scorrevoli nelle materie discorsive. L'installer (e il pulsante
+**ℹ Modelli: punti forti e limiti** nell'app) mostra queste informazioni accanto a ogni modello.
+
+| Corso | Modelli che rendono meglio (se il PC li regge) | Su PC meno potenti |
+|---|---|---|
+| **Medicina**, biologia, professioni sanitarie | gemma4:31b, gemma4:26b, ministral-3:14b, gemma4:12b | ministral-3:8b (i termini rari vanno controllati) |
+| **Ingegneria**, matematica, fisica, chimica, statistica | gemma4:31b, qwen3.8:27b | gemma4:12b (a volte sbaglia formule lunghe e calcoli) |
+| Diritto, economia, psicologia | gemma4:26b, ministral-3:14b, gemma4:12b | ministral-3:8b, gemma4:e4b |
+| Lettere, storia, filosofia e materie umanistiche | gemma4:26b, ministral-3:14b | ministral-3:8b, gemma4:e4b |
+
+I modelli più piccoli (gemma4:e2b, ministral-3:3b, gemma3:4b) fanno solo riassunti generali di materie
+discorsive: vanno bene se il PC non permette altro, ma gli appunti vanno sempre riletti.
+
+Anche la **trascrizione** si adatta alla materia: nel campo *Materia e termini difficili* scrivi il corso e
+le parole tecniche (es. "Farmacologia: beta-bloccanti, ACE-inibitori, warfarin" oppure
+"Elettrotecnica: impedenza, fasori, trasformatore") e Whisper le riconosce meglio.
 
 ### Per la trascrizione
 
