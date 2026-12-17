@@ -12,7 +12,18 @@
 
 Trascini l'audio di una lezione nella finestra: Sbobina lo trascrive in italiano e, se vuoi,
 ne ricava appunti ordinati (sommario, appunti per argomento, concetti chiave, possibili domande d'esame)
-in **PDF** o **Markdown**. Funziona **offline**, anche su un PC con 16 GB di RAM e senza scheda video.
+in **PDF** o **Markdown**.
+
+- 🧠 **Usa modelli di intelligenza artificiale scaricati sul tuo PC**: Whisper per la trascrizione e un modello
+  linguistico (Gemma 4, Ministral 3...) tramite Ollama per gli appunti. Dopo l'installazione funziona
+  **senza Internet** e le registrazioni non escono mai dal PC.
+- 🖥️ **Sceglie i modelli in base al tuo PC**: l'installer guarda RAM, scheda video (e la sua memoria),
+  processore e spazio libero, ti propone **solo i modelli che il PC regge** e ti consiglia quale scaricare.
+  Se il PC può permettersi un modello più accurato (ma più lento), te lo segnala.
+- ⏱️ **Misurato su lezioni vere**: con una scheda video da 4 GB (GTX 1650) un'ora di lezione si trascrive
+  in **4-5 minuti**; con il solo processore in circa **12 minuti**. Gli appunti di un'ora con il solo processore
+  richiedono circa **22 minuti**. Tutte le misure sono in [Misure reali](#misure-reali).
+- 💻 Funziona anche su un PC con 16 GB di RAM e senza scheda video.
 
 ## Come funziona
 

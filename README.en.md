@@ -12,7 +12,17 @@
 
 Drag a lecture recording into the window: Sbobina transcribes it and, if you want, turns it into
 organised notes (summary, notes by topic, key concepts, possible exam questions) as **PDF** or **Markdown**.
-It works **offline**, even on a PC with 16 GB of RAM and no graphics card.
+
+- 🧠 **Uses AI models downloaded to your PC**: Whisper for transcription and a language model
+  (Gemma 4, Ministral 3...) through Ollama for the notes. After setup it works **without Internet**
+  and your recordings never leave the PC.
+- 🖥️ **Picks the models for your PC**: the setup checks RAM, graphics card (and its memory), processor and
+  free space, offers **only the models your PC can run** and recommends which one to download.
+  If your PC can afford a more accurate (but slower) model, it points it out.
+- ⏱️ **Measured on real lectures**: with a 4 GB graphics card (GTX 1650) one hour of lecture is transcribed
+  in **4-5 minutes**; with the processor only in about **12 minutes**. Notes for one hour with the processor
+  only take about **22 minutes**. All the numbers are in [Real measurements](#real-measurements).
+- 💻 It also runs on a PC with 16 GB of RAM and no graphics card.
 
 > **Language:** the setup is available in **English and Italian**. The app itself and the transcription
 > are currently set up for **Italian** lectures ("sbobina" is Italian student slang for a lecture transcript).
