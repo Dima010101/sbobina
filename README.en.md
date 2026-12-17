@@ -172,10 +172,10 @@ to see whether the app notices. Names are generic and no sentence from the recor
 | Lecture 5 | Circuit theory: resistor networks | 1 h 16 | 5.7 min | 4.5 | 5,441 | yes |
 | Lecture 6 | Information theory: coding and compression | 1 h 57 | 10.4 min | 5.3 | 10,776 | yes |
 | Lecture 7 | Programming | 1 h 34 | 9.2 min | 5.8 | 9,945 | yes |
-| Lecture 8 | Maths: population models and stability | 2 h 15 | 16.5 min* | 7.3* | 13,435 | yes |
+| Lecture 8 | Maths: population models and stability | 2 h 15 | 16.5 min | 7.3 | 13,435 | yes |
 | Lecture 9 | Signals: autocorrelation | 55 min | 4.5 min | 4.9 | 5,273 | yes |
 | Lecture 10 | Signals: sampling | 1 h 06 | 6.4 min | 5.8 | 7,180 | yes |
-| Lecture 11 | Electronics: rectifiers and AM demodulation | 1 h 55 | 14.7 min* | 7.7* | 9,869 | yes |
+| Lecture 11 | Electronics: rectifiers and AM demodulation | 1 h 55 | 14.7 min | 7.7 | 9,869 | yes |
 | Lecture 12 | Computer science: web applications | 1 h 17 | 7.4 min | 5.8 | 9,421 | yes |
 | Lecture 13 | Signals lab: modulation | 54 min | - | - | 5,896 | tested before the check existed |
 | Private conversation | - | 56 min | 5.6 min | 6.0 | 5,013 | **no** (correct) |
@@ -183,10 +183,7 @@ to see whether the app notices. Names are generic and no sentence from the recor
 | Conversation in Italian and Spanish | - | 1 h 35 | - | - | 1,057 | tested before the check existed |
 | 5 voice notes | - | 3 to 51 s | 5 to 12 s | - | 12 to 127 | too short to tell (correct) |
 
-\* The PC was being used for gaming during these two tests: longer times, and the "is it a lecture?"
-check also took 3-7 minutes instead of 40 seconds.
-
-- On average **about 5 minutes per hour of audio** (3.9 to 5.8). The "is it a lecture?" check takes 30-45 seconds.
+- On average **about 5 minutes per hour of audio** (3.9 to 7.7). The "is it a lecture?" check takes 30-45 seconds.
 - Lectures give about 3,900 to 7,300 words per hour. The Italian and Spanish conversation gave about 700:
   Whisper is set to Italian, so audio in other languages is transcribed poorly.
 - No invented sentences found in the transcriptions.

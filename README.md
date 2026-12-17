@@ -178,10 +178,10 @@ per vedere se l'app se ne accorge. I nomi sono generici e qui non c'è nessuna f
 | Lezione 5 | Elettrotecnica: reti di resistenze | 1 h 16 | 5,7 min | 4,5 | 5.441 | sì |
 | Lezione 6 | Teoria dell'informazione: codifica e compressione | 1 h 57 | 10,4 min | 5,3 | 10.776 | sì |
 | Lezione 7 | Programmazione | 1 h 34 | 9,2 min | 5,8 | 9.945 | sì |
-| Lezione 8 | Matematica: modelli di popolazione e stabilità | 2 h 15 | 16,5 min* | 7,3* | 13.435 | sì |
+| Lezione 8 | Matematica: modelli di popolazione e stabilità | 2 h 15 | 16,5 min | 7,3 | 13.435 | sì |
 | Lezione 9 | Segnali: autocorrelazione | 55 min | 4,5 min | 4,9 | 5.273 | sì |
 | Lezione 10 | Segnali: campionamento | 1 h 06 | 6,4 min | 5,8 | 7.180 | sì |
-| Lezione 11 | Elettronica: raddrizzatori e demodulazione AM | 1 h 55 | 14,7 min* | 7,7* | 9.869 | sì |
+| Lezione 11 | Elettronica: raddrizzatori e demodulazione AM | 1 h 55 | 14,7 min | 7,7 | 9.869 | sì |
 | Lezione 12 | Informatica: applicazioni web | 1 h 17 | 7,4 min | 5,8 | 9.421 | sì |
 | Lezione 13 | Laboratorio di segnali: modulazione | 54 min | - | - | 5.896 | prova fatta prima del controllo |
 | Conversazione privata | - | 56 min | 5,6 min | 6,0 | 5.013 | **no** (corretto) |
@@ -189,10 +189,7 @@ per vedere se l'app se ne accorge. I nomi sono generici e qui non c'è nessuna f
 | Conversazione in italiano e spagnolo | - | 1 h 35 | - | - | 1.057 | prova fatta prima del controllo |
 | 5 note vocali | - | da 3 a 51 s | da 5 a 12 s | - | da 12 a 127 | troppo corte per capirlo (corretto) |
 
-\* Durante queste due prove il PC era usato per giocare: tempi più lunghi, e anche il controllo
-"è una lezione?" ha richiesto 3-7 minuti invece di 40 secondi.
-
-- In media **circa 5 minuti per ogni ora di audio** (da 3,9 a 5,8). Il controllo "è una lezione?" richiede 30-45 secondi.
+- In media **circa 5 minuti per ogni ora di audio** (da 3,9 a 7,7). Il controllo "è una lezione?" richiede 30-45 secondi.
 - Le lezioni danno da circa 3.900 a 7.300 parole per ora. La conversazione in italiano e spagnolo ne ha date
   circa 700: Whisper è impostato sull'italiano, quindi l'audio in altre lingue viene trascritto male.
 - Nessuna frase inventata trovata nelle trascrizioni.
