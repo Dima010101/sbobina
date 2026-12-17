@@ -48,26 +48,43 @@ def _catalogo_valido(dati) -> bool:
         return False
 
 
+LINGUA = "it"  # lingua dei testi mostrati ("it" o "en"); l'installer in inglese la imposta a "en"
+
+
 def carica_catalogo():
-    """(modelli, descrizione della fonte): prima la versione online, poi la copia locale."""
+    """(modelli, data dell'elenco, True se scaricato ora): la versione online, oppure la copia locale
+    se è più recente (o se Internet non c'è)."""
+    locale = None
+    try:
+        dati = json.loads((CARTELLA / "modelli.json").read_text(encoding="utf-8"))
+        if _catalogo_valido(dati):
+            locale = dati
+    except Exception:
+        pass
     if "UTENTE" not in URL_CATALOGO:
         try:
             with urllib.request.urlopen(URL_CATALOGO, timeout=6) as r:
                 dati = json.load(r)
-            if _catalogo_valido(dati):
-                return dati["appunti"], f"elenco aggiornato al {dati.get('aggiornato', '?')} (scaricato ora)"
+            if _catalogo_valido(dati) and (not locale or str(dati.get("aggiornato", "")) >= str(locale.get("aggiornato", ""))):
+                return dati["appunti"], dati.get("aggiornato", "?"), True
         except Exception:
             pass
-    try:
-        dati = json.loads((CARTELLA / "modelli.json").read_text(encoding="utf-8"))
-        if _catalogo_valido(dati):
-            return dati["appunti"], f"elenco del {dati.get('aggiornato', '?')} (copia locale)"
-    except Exception:
-        pass
+    if locale:
+        return locale["appunti"], locale.get("aggiornato", "?"), False
     raise SystemExit("Elenco dei modelli (modelli.json) mancante o danneggiato.")
 
 
-MODELLI, FONTE_CATALOGO = carica_catalogo()
+MODELLI, DATA_CATALOGO, CATALOGO_ONLINE = carica_catalogo()
+
+
+def fonte_catalogo() -> str:
+    if LINGUA == "en":
+        return f"list updated on {DATA_CATALOGO} " + ("(downloaded now)" if CATALOGO_ONLINE else "(local copy)")
+    return (f"elenco aggiornato al {DATA_CATALOGO} (scaricato ora)" if CATALOGO_ONLINE
+            else f"elenco del {DATA_CATALOGO} (copia locale)")
+
+
+FONTE_CATALOGO = fonte_catalogo()  # per compatibilità (testo in italiano)
 
 
 # --------------------------------------------------------------------------- #
@@ -141,11 +158,12 @@ LIMITE_MINUTI = 45  # dopo la misura reale: oltre questo tempo si propone un mod
 def valuta(m, ram, vram, thread, libero):
     """Restituisce (adatto, velocità_testo, minuti_per_ora_di_lezione)."""
     serve = m["gb"] + EXTRA_CONTESTO
+    en = LINGUA == "en"
     if m["gb"] + 2 > libero:
-        return False, "spazio su disco insufficiente", None
+        return False, "not enough disk space" if en else "spazio su disco insufficiente", None
     riserva = max(2.5, min(4.5, ram * 0.28))  # RAM da lasciare a Windows e ai programmi aperti
     if serve > vram + max(ram - riserva, 0):
-        return False, "RAM insufficiente", None
+        return False, "not enough RAM" if en else "RAM insufficiente", None
     su_gpu = min(1.0, vram / serve) if vram else 0.0
     # stima approssimata dei token al secondo (tarata su un Ryzen 5 / DDR4: ~5 token/s con 5 GB)
     gb_attivi = m["gb"] * m["attivi"] / m["totali"]
@@ -153,7 +171,14 @@ def valuta(m, ram, vram, thread, libero):
     gpu_tps = 220 / max(gb_attivi, 1)
     tps = 1 / ((1 - su_gpu) / cpu_tps + su_gpu / gpu_tps)
     minuti = stima_minuti(tps, tps * 10)  # la lettura è circa 10 volte più veloce della scrittura
-    if su_gpu >= 0.99:
+    if en:
+        if su_gpu >= 0.99:
+            vel = "fast (all on the graphics card)"
+        elif su_gpu > 0:
+            vel = f"{'medium' if minuti <= 25 else 'slow'} ({su_gpu:.0%} on the graphics card)"
+        else:
+            vel = "slow (processor only)" if minuti > 25 else "medium (processor only)"
+    elif su_gpu >= 0.99:
         vel = "veloce (tutto sulla scheda video)"
     elif su_gpu > 0:
         vel = f"{'media' if minuti <= 25 else 'lenta'} ({su_gpu:.0%} sulla scheda video)"
@@ -169,6 +194,36 @@ def consiglia(ram, vram, thread, libero):
     adatti = [r for r in righe if r[1]]
     scelto = next((r for r in adatti if r[3] <= SOGLIA_CONSIGLIO), adatti[-1] if adatti else None)
     return righe, (scelto[0] if scelto else None)
+
+
+# Schede NVIDIA (serie 30, 40 e 50) per quantità di memoria video: servono a dire quale scheda
+# farebbe girare un modello tutto in VRAM, cioè veloce.
+SCHEDE_RTX = [
+    (8,  "RTX 3060 Ti / 3070, 4060, 5060"),
+    (12, "RTX 3060 12 GB, 4070, 5070"),
+    (16, "RTX 4060 Ti 16 GB, 4070 Ti Super / 4080, 5060 Ti 16 GB, 5070 Ti / 5080"),
+    (24, "RTX 3090, 4090"),
+    (32, "RTX 5090"),
+]
+
+
+def scheda_consigliata(m):
+    """(GB di VRAM, schede RTX) con cui il modello sta tutto sulla scheda video, oppure None."""
+    serve = m["gb"] + EXTRA_CONTESTO
+    return next(((gb, nomi) for gb, nomi in SCHEDE_RTX if gb >= serve), None)
+
+
+def consiglia_accurato(righe, scelto):
+    """Il modello più sofisticato del consigliato che il PC regge ancora: appunti migliori, ma più lenti
+    (al massimo LIMITE_MINUTI per 1 ora di lezione). None se non ce n'è uno."""
+    if not scelto:
+        return None
+    for m, ok, _, minuti in righe:  # l'elenco va dal migliore al più leggero
+        if m is scelto:
+            return None
+        if ok and minuti <= LIMITE_MINUTI:
+            return m
+    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -334,11 +389,11 @@ def installa_e_misura(exe, tag, righe, auto) -> str:
 # minuti per 1 ora di audio: su CPU (tarati su 12 thread) e su GPU NVIDIA
 WHISPER = [
     {"qualita": "massima", "nome": "large-v3",       "gb": 3.1, "precisione": "la migliore",
-     "cpu": 100, "gpu": 8, "vram": 4},
+     "precisione_en": "the best", "cpu": 100, "gpu": 8, "vram": 4},
     {"qualita": "precisa", "nome": "large-v3-turbo", "gb": 1.6, "precisione": "quasi uguale",
-     "cpu": 25, "gpu": 4, "vram": 3},
+     "precisione_en": "almost the same", "cpu": 25, "gpu": 4, "vram": 3},
     {"qualita": "veloce",  "nome": "small",          "gb": 0.5, "precisione": "più errori",
-     "cpu": 10, "gpu": 2, "vram": 2},
+     "precisione_en": "more mistakes", "cpu": 10, "gpu": 2, "vram": 2},
 ]
 
 

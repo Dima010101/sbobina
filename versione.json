@@ -1,9 +1,11 @@
 {
-  "versione": "1.0.2",
-  "data": "2026-12-16",
+  "versione": "1.1.0",
+  "data": "2026-12-17",
   "novita": [
-    "Nuovo pulsante «Apri cartella trascrizioni» nella scheda Trascrizione.",
-    "Finestra «Modelli: punti forti e limiti» più chiara, con testi riscritti.",
-    "Riquadro dei cicli di revisione più leggibile."
+    "Installazione anche in inglese: all'inizio scegli Italiano o English.",
+    "Nuovi modelli per gli appunti: Ministral 3 (14b, 8b, 3b), proposti solo se il PC li regge.",
+    "Quando il PC lo permette, viene suggerito anche un modello più accurato (più lento).",
+    "Per i modelli più pesanti viene indicata la scheda NVIDIA (serie 30, 40, 50) che li farebbe andare veloci.",
+    "README riscritto: come funziona, modelli consigliati per ogni PC e misure reali."
   ]
 }

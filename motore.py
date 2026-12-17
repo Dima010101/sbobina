@@ -78,6 +78,36 @@ INFO_SCONOSCIUTO = {
               "dipende dal modello.",
     "limiti": "Dopo la prima lezione controlla bene soprattutto le formule e i termini tecnici.", "noto": False}
 
+# Gli stessi testi in inglese (installer in inglese)
+NOMI_QUALITA_EN = {"veloce": "Minimum", "precisa": "Medium", "massima": "Maximum"}
+INFO_WHISPER_EN = {
+    "large-v3": {
+        "adatto": "The most accurate in every subject, especially with rare terms: drug names, Latin terms, "
+                  "foreign words.",
+        "limiti": "Very slow without an NVIDIA graphics card: about 1 hour 40 minutes for each hour of lecture."},
+    "large-v3-turbo": {
+        "adatto": "Works very well for literature, history, philosophy, law, economics and psychology, and well "
+                  "for medicine, biology, physics and engineering too.",
+        "limiti": "Gets rare terms (drug names, Latin terms, acronyms like p53) and formulas read aloud in maths "
+                  "and chemistry wrong a little more often."},
+    "small": {
+        "adatto": "Fine for discursive subjects (literature, history, law) if the recording is clear and made "
+                  "close to the speaker.",
+        "limiti": "Often gets technical terms wrong: not recommended for medicine, chemistry and maths, "
+                  "or in noisy lecture halls."},
+}
+LIMITI_TRASCRIZIONE_EN = (
+    "No model can see the blackboard or the slides. Formulas spoken aloud are written out in words "
+    "(for example «x squared»). Voices far from the phone, such as students' questions, and two people "
+    "talking at once can be lost.")
+LIMITI_APPUNTI_EN = (
+    "The notes are a summary: some details may be missing. Always check formulas, calculation steps, "
+    "doses, values and proper names. If the transcription misheard a word, the model usually fixes it, "
+    "but not always.")
+INFO_SCONOSCIUTO_EN = {
+    "adatto": "This model is not in Sbobina's list, so it has not been evaluated: the result depends on the model.",
+    "limiti": "After the first lecture, check formulas and technical terms carefully.", "noto": False}
+
 
 def catalogo_locale() -> list:
     """Elenco dei modelli per gli appunti dalla copia di modelli.json nella cartella dell'app."""
@@ -87,25 +117,39 @@ def catalogo_locale() -> list:
         return []
 
 
-def info_appunti(tag: str, catalogo=None) -> dict:
-    """Punti forti e limiti di un modello per gli appunti (prima dal catalogo dato, poi da quello locale)."""
+def info_appunti(tag: str, catalogo=None, lingua: str = "it") -> dict:
+    """Punti forti e limiti di un modello per gli appunti (prima dal catalogo dato, poi da quello locale).
+    Con lingua="en" usa i testi inglesi del catalogo (adatto_en, limiti_en) se ci sono."""
+    en = lingua == "en"
     base = tag[: -len(":latest")] if tag.endswith(":latest") else tag
     for elenco in (catalogo or [], catalogo_locale()):
         m = next((m for m in elenco if m.get("tag") == base and m.get("adatto") and m.get("limiti")), None)
         if m:
+            if en and m.get("adatto_en") and m.get("limiti_en"):
+                return {"adatto": m["adatto_en"], "limiti": m["limiti_en"]}
             return {"adatto": m["adatto"], "limiti": m["limiti"]}
     n = base.lower()
     if "coder" in n or "code" in n.split(":")[0].split("-"):
+        if en:
+            return {"adatto": "Writing and explaining programming code.", "noto": False,
+                    "limiti": "It specialises in programming: for lecture notes it works worse than a "
+                              "general model."}
         return {"adatto": "Scrivere e spiegare codice di programmazione.", "noto": False,
                 "limiti": "È specializzato nella programmazione: per gli appunti in italiano funziona peggio "
                           "di un modello generico."}
     if any(k in n for k in ("moondream", "llava", "vision", "-vl")):
+        if en:
+            return {"adatto": "Describing what is in images.", "noto": False,
+                    "limiti": "It is made for images: not well suited to lecture notes."}
         return {"adatto": "Descrivere il contenuto delle immagini.", "noto": False,
                 "limiti": "È fatto per le immagini: per gli appunti di una lezione è poco adatto."}
     if "embed" in n:
+        if en:
+            return {"adatto": "Searching for information in texts (it does not write text).", "noto": False,
+                    "limiti": "It cannot create notes."}
         return {"adatto": "Cercare informazioni nei testi (non scrive testo).", "noto": False,
                 "limiti": "Non può creare appunti."}
-    return INFO_SCONOSCIUTO
+    return INFO_SCONOSCIUTO_EN if en else INFO_SCONOSCIUTO
 
 
 def whisper_presente(nome: str) -> bool:
